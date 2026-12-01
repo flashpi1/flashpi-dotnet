@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.2](https://github.com/flashpi1/flashpi-dotnet/compare/v0.2.1...v0.2.2) (2026-12-01)
+
+
+### Bug fixes
+
+* **models:** require the members of 2026-12-01 and name SriEnvironmentStatusKind ([8d4bf44](https://github.com/flashpi1/flashpi-dotnet/commit/8d4bf443a3a4f0a31bf5cfeaa8b48e86902943cb))
+* **models:** sync the API contract of 2026-12-01 ([5a8b57f](https://github.com/flashpi1/flashpi-dotnet/commit/5a8b57f829656ad82150854c419b266b798580eb))
+
 ## [0.2.1](https://github.com/flashpi1/flashpi-dotnet/compare/v0.2.0...v0.2.1) (2026-11-25)
 
 
