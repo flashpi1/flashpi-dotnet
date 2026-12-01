@@ -4,35 +4,46 @@
 #nullable enable
 using Flashpi;
 using Flashpi.Models;
-using Microsoft.AspNetCore.Mvc;
 using Flashpi.Examples;
 
 namespace Flashpi.Examples.Readme.En08;
 
-[ApiController]
-[Route("webhooks/flashpi")]
-public sealed class FlashpiWebhookController : ControllerBase
+internal sealed class Example : ReadmeContext
 {
-    [HttpPost]
-    public async Task<IActionResult> Receive()
+    public async Task RunAsync()
     {
-        using var reader = new StreamReader(Request.Body);
-        var payload = await reader.ReadToEndAsync();
-        try
-        {
-            var webhook = Webhooks.Unwrap(payload, Request.Headers, Environment.GetEnvironmentVariable("FLASHPI_WEBHOOK_SECRET")!);
-            if (webhook is WebhookEndpointVerificationEvent verification)
-            {
-                return Ok(new { challenge = verification.Data.Challenge });
-            }
-            HandleEvent(webhook); // your code, like the branches of the example above
-            return NoContent();
-        }
-        catch (WebhookVerificationException)
-        {
-            return BadRequest();
-        }
-    }
+        var builder = WebApplication.CreateBuilder(args);
+        var app = builder.Build();
 
-    private static void HandleEvent(WebhookEvent webhook) => Console.WriteLine(webhook.Type);
+        app.MapPost("/webhooks/flashpi", async (HttpRequest request) =>
+        {
+            using var reader = new StreamReader(request.Body);
+            var payload = await reader.ReadToEndAsync();
+            WebhookEvent webhook;
+            try
+            {
+                webhook = Webhooks.Unwrap(payload, request.Headers, Environment.GetEnvironmentVariable("FLASHPI_WEBHOOK_SECRET")!);
+            }
+            catch (WebhookVerificationException)
+            {
+                return Results.BadRequest();
+            }
+
+            switch (webhook)
+            {
+                case WebhookEndpointVerificationEvent verification:
+                    // The endpoint's activation: answer the challenge.
+                    return Results.Json(new { challenge = verification.Data.Challenge });
+                case DocumentEvent authorized when authorized.Type == EventType.InvoiceAuthorized:
+                    Console.WriteLine($"Authorized {authorized.Data.AccessKey}"); // Data is the document
+                    break;
+                case DocumentEvent rejected when rejected.Type == EventType.InvoiceRejected:
+                    Console.WriteLine($"Rejected {rejected.Data.SriMessages.Count}");
+                    break;
+            }
+            return Results.NoContent();
+        });
+
+        app.Run();
+    }
 }
