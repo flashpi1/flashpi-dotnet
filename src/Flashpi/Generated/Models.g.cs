@@ -224,12 +224,9 @@ public sealed partial record ApiStatus
     [JsonPropertyName("status")]
     public required ApiStatusKind Status { get; init; }
 
-    /// <summary>
-    /// Availability of the SRI's web services per environment. Every answer has it, but code that
-    /// creates the record need not set it (the contract added it later): it is null then.
-    /// </summary>
+    /// <summary>Availability of the SRI's web services per environment.</summary>
     [JsonPropertyName("sri")]
-    public SriStatus Sri { get; init; } = null!;
+    public required SriStatus Sri { get; init; }
 }
 
 /// <summary>
@@ -3756,18 +3753,14 @@ public sealed partial record IssuerOnboardingHolder
     /// <summary>
     /// The company (razón social) the certificate states: where the issuing CA keeps it (its own
     /// field on older certificates, else the subject's O), never the CA's own name. Null for a
-    /// natural person or when it is not known. Code that creates the record need not set it (the
-    /// contract added it later): it is null then.
+    /// natural person or when it is not known.
     /// </summary>
     [JsonPropertyName("companyName")]
-    public string? CompanyName { get; init; }
+    public required string? CompanyName { get; init; }
 
-    /// <summary>
-    /// The holder's job title (cargo), when the certificate states it. Code that creates the record
-    /// need not set it (the contract added it later): it is null then.
-    /// </summary>
+    /// <summary>The holder's job title (cargo), when the certificate states it.</summary>
     [JsonPropertyName("jobTitle")]
-    public string? JobTitle { get; init; }
+    public required string? JobTitle { get; init; }
 }
 
 /// <summary>
@@ -5016,7 +5009,7 @@ public sealed partial record SriEnvironmentStatus
     /// answered yet, or the latest is more than 5 minutes old).
     /// </summary>
     [JsonPropertyName("status")]
-    public required SriEnvironmentStatusStatus Status { get; init; }
+    public required SriEnvironmentStatusKind Status { get; init; }
 
     /// <summary>Since when <c>status</c> holds; null while it is <c>unknown</c>.</summary>
     [JsonPropertyName("since")]
@@ -5043,51 +5036,51 @@ public sealed partial record SriEnvironmentStatus
 /// are kept as they are: compare with the static members, or read <c>Value</c>.
 /// </summary>
 [GeneratedCode("Flashpi.Tools", "1.0")]
-[JsonConverter(typeof(SriEnvironmentStatusStatus.Converter))]
-public readonly partial struct SriEnvironmentStatusStatus : IEquatable<SriEnvironmentStatusStatus>, IComparable<SriEnvironmentStatusStatus>
+[JsonConverter(typeof(SriEnvironmentStatusKind.Converter))]
+public readonly partial struct SriEnvironmentStatusKind : IEquatable<SriEnvironmentStatusKind>, IComparable<SriEnvironmentStatusKind>
 {
     private readonly string? _value;
 
     /// <summary>
     /// A value as the API writes it, also one this version of the SDK does not know yet.
     /// </summary>
-    public SriEnvironmentStatusStatus(string value) => _value = value ?? throw new ArgumentNullException(nameof(value));
+    public SriEnvironmentStatusKind(string value) => _value = value ?? throw new ArgumentNullException(nameof(value));
 
     /// <summary><c>operational</c>.</summary>
-    public static SriEnvironmentStatusStatus Operational { get; } = new("operational");
+    public static SriEnvironmentStatusKind Operational { get; } = new("operational");
 
     /// <summary><c>degraded</c>.</summary>
-    public static SriEnvironmentStatusStatus Degraded { get; } = new("degraded");
+    public static SriEnvironmentStatusKind Degraded { get; } = new("degraded");
 
     /// <summary><c>outage</c>.</summary>
-    public static SriEnvironmentStatusStatus Outage { get; } = new("outage");
+    public static SriEnvironmentStatusKind Outage { get; } = new("outage");
 
     /// <summary><c>unknown</c>.</summary>
-    public static SriEnvironmentStatusStatus Unknown { get; } = new("unknown");
+    public static SriEnvironmentStatusKind Unknown { get; } = new("unknown");
 
     /// <summary>The value as the API writes it (empty for the default value).</summary>
     public string Value => _value ?? string.Empty;
 
     /// <summary>Whether both values are the same.</summary>
-    public static bool operator ==(SriEnvironmentStatusStatus left, SriEnvironmentStatusStatus right) => left.Equals(right);
+    public static bool operator ==(SriEnvironmentStatusKind left, SriEnvironmentStatusKind right) => left.Equals(right);
 
     /// <summary>Whether the values differ.</summary>
-    public static bool operator !=(SriEnvironmentStatusStatus left, SriEnvironmentStatusStatus right) => !left.Equals(right);
+    public static bool operator !=(SriEnvironmentStatusKind left, SriEnvironmentStatusKind right) => !left.Equals(right);
 
     /// <summary>
     /// The value of a text as the API writes it; null is the default (empty) value, as a JSON null
     /// reads.
     /// </summary>
-    public static implicit operator SriEnvironmentStatusStatus(string? value) => value is null ? default : new(value);
+    public static implicit operator SriEnvironmentStatusKind(string? value) => value is null ? default : new(value);
 
     /// <summary>Whether both values are the same (ordinal comparison).</summary>
-    public bool Equals(SriEnvironmentStatusStatus other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
+    public bool Equals(SriEnvironmentStatusKind other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
 
     /// <summary>Whether the object is the same value.</summary>
-    public override bool Equals(object? obj) => obj is SriEnvironmentStatusStatus other && Equals(other);
+    public override bool Equals(object? obj) => obj is SriEnvironmentStatusKind other && Equals(other);
 
     /// <summary>Orders the values by their text (ordinal comparison).</summary>
-    public int CompareTo(SriEnvironmentStatusStatus other) => string.CompareOrdinal(Value, other.Value);
+    public int CompareTo(SriEnvironmentStatusKind other) => string.CompareOrdinal(Value, other.Value);
 
     /// <summary>A hash code of the value.</summary>
     public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Value);
@@ -5095,9 +5088,9 @@ public readonly partial struct SriEnvironmentStatusStatus : IEquatable<SriEnviro
     /// <summary>The value as the API writes it.</summary>
     public override string ToString() => Value;
 
-    internal sealed class Converter : ExtensibleEnumConverter<SriEnvironmentStatusStatus>
+    internal sealed class Converter : ExtensibleEnumConverter<SriEnvironmentStatusKind>
     {
-        protected override SriEnvironmentStatusStatus Create(string value) => new(value);
+        protected override SriEnvironmentStatusKind Create(string value) => new(value);
     }
 }
 
