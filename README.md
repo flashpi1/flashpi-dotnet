@@ -180,17 +180,18 @@ catch (ApiException error)
 }
 ```
 
-| Clase                          | Estado | Ejemplos de `Code`                                                                |
-| ------------------------------ | ------ | --------------------------------------------------------------------------------- |
-| `BadRequestException`          | 400    | `malformed_json`, `invalid_idempotency_key`                                       |
-| `AuthenticationException`      | 401    | `authentication_required`, `invalid_api_key`                                      |
-| `PermissionDeniedException`    | 403    | `key_read_only`, `key_scope_mismatch`, `ip_not_allowed`, `live_key_required`      |
-| `NotFoundException`            | 404    | `not_found`                                                                       |
-| `ConflictException`            | 409    | `sequential_already_used`, `ride_not_available`, `webhook_endpoint_limit_reached` |
-| `UnprocessableEntityException` | 422    | `validation_failed`, `total_mismatch`                                             |
-| `RateLimitException`           | 429    | `demo_issuer_quota_exceeded`, `account_email_limit_reached`                       |
-| `InternalServerException`      | 5xx    | `internal_error`                                                                  |
-| `ApiConnectionException`       | —      | sin respuesta (red); `ApiTimeoutException` si se agotó el plazo                   |
+| Clase                          | Estado | Ejemplos de `Code`                                                                             |
+| ------------------------------ | ------ | ---------------------------------------------------------------------------------------------- |
+| `BadRequestException`          | 400    | `malformed_json`, `invalid_idempotency_key`                                                    |
+| `AuthenticationException`      | 401    | `authentication_required`, `invalid_api_key`                                                   |
+| `ApiException`                 | 402    | `insufficient_credits`                                                                         |
+| `PermissionDeniedException`    | 403    | `key_read_only`, `key_scope_mismatch`, `ip_not_allowed`, `live_key_required`, `credits_frozen` |
+| `NotFoundException`            | 404    | `not_found`                                                                                    |
+| `ConflictException`            | 409    | `sequential_already_used`, `ride_not_available`, `webhook_endpoint_limit_reached`              |
+| `UnprocessableEntityException` | 422    | `validation_failed`, `total_mismatch`                                                          |
+| `RateLimitException`           | 429    | `demo_issuer_quota_exceeded`, `account_email_limit_reached`                                    |
+| `InternalServerException`      | 5xx    | `internal_error`                                                                               |
+| `ApiConnectionException`       | —      | sin respuesta (red); `ApiTimeoutException` si se agotó el plazo                                |
 
 Todas derivan de `FlashpiException`. Algunos errores traen datos extra en `error.Problem`, por
 ejemplo `DocumentId`, `Limit`, `ResetsAt` o `RideStatus`. Para recibir los mensajes en español:
@@ -237,6 +238,10 @@ Cancelar una llamada con su `CancellationToken` lanza `OperationCanceledExceptio
 
 Los límites diarios (como la cuota del emisor demo) no se reintentan: se lanzan como
 `RateLimitException` con `RetryAfter`.
+
+Tampoco se reintentan un 402 `insufficient_credits` (la cuenta no tiene créditos para un
+documento live; los documentos de prueba siguen gratis) ni un 403 `credits_frozen` (los créditos de
+la cuenta están retenidos mientras Flashpi revisa un pago; escribe a soporte@flashpi.com.ec).
 
 ## Webhooks
 

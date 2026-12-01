@@ -152,6 +152,7 @@ public sealed class RetriesTests
     [Theory]
     [InlineData(409, "sequential_already_used")]
     [InlineData(503, "demo_issuer_unavailable")]
+    [InlineData(403, "credits_frozen")]
     [InlineData(501, "not_implemented")]
     [InlineData(422, "validation_failed")]
     [InlineData(400, "malformed_json")]
@@ -161,6 +162,17 @@ public sealed class RetriesTests
         using var test = new Harness(api);
         var error = await Assert.ThrowsAnyAsync<ApiException>(() => test.Client.Invoices.CreateAsync(Samples.Invoice()));
         Assert.Equal(code, error.Code?.Value);
+        Assert.Single(api.Requests);
+    }
+
+    [Fact]
+    public async Task Does_not_retry_a_402_without_credits()
+    {
+        var api = new FakeApi(Reply.Problem(402, "insufficient_credits"));
+        using var test = new Harness(api);
+        var error = await Assert.ThrowsAsync<ApiException>(() => test.Client.Invoices.CreateAsync(Samples.Invoice()));
+        Assert.Equal(402, error.StatusCode);
+        Assert.Equal(ErrorCode.InsufficientCredits, error.Code);
         Assert.Single(api.Requests);
     }
 

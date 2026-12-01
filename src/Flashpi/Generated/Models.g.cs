@@ -2819,6 +2819,12 @@ public readonly partial struct ErrorCode : IEquatable<ErrorCode>, IComparable<Er
     /// <summary><c>demo_issuer_unavailable</c>.</summary>
     public static ErrorCode DemoIssuerUnavailable { get; } = new("demo_issuer_unavailable");
 
+    /// <summary><c>insufficient_credits</c>.</summary>
+    public static ErrorCode InsufficientCredits { get; } = new("insufficient_credits");
+
+    /// <summary><c>credits_frozen</c>.</summary>
+    public static ErrorCode CreditsFrozen { get; } = new("credits_frozen");
+
     /// <summary><c>account_suspended</c>.</summary>
     public static ErrorCode AccountSuspended { get; } = new("account_suspended");
 
