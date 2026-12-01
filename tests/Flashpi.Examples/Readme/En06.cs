@@ -10,14 +10,6 @@ internal sealed class Example : ReadmeContext
 {
     public async Task RunAsync()
     {
-        try
-        {
-            await flashpi.Invoices.CreateAsync(body);
-        }
-        catch (FlashpiException error) when (error.IdempotencyKey is not null)
-        {
-            SaveForRetry(body, error.IdempotencyKey); // your retry queue
-            throw;
-        }
+        await flashpi.Invoices.CreateAsync(body, new RequestOptions { IdempotencyKey = $"order-{order.Id}" });
     }
 }

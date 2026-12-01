@@ -57,7 +57,10 @@ public sealed class EventsWithResponse
         await _engine.JsonAsync<Event>(Events.GetSpec(eventId, options), cancellationToken).ConfigureAwait(false);
 }
 
-/// <summary>The API's own status. It needs no API key.</summary>
+/// <summary>
+/// The API's own status, and the availability of the SRI's web services per environment, which
+/// Flashpi checks every minute. It needs no API key.
+/// </summary>
 public sealed class StatusResource
 {
     internal StatusResource(Engine engine) => WithResponse = new StatusResourceWithResponse(engine);
@@ -65,7 +68,10 @@ public sealed class StatusResource
     /// <summary>The same methods, returning an <see cref="ApiResponse{T}"/> with the HTTP answer and the request id.</summary>
     public StatusResourceWithResponse WithResponse { get; }
 
-    /// <summary>The API's status.</summary>
+    /// <summary>
+    /// The API's status, and in <see cref="ApiStatus.Sri"/> whether the SRI's web services answer in
+    /// the test (pruebas) and production environments.
+    /// </summary>
     /// <param name="options">Options of this call.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
     public async Task<ApiStatus> GetAsync(RequestOptions? options = null, CancellationToken cancellationToken = default) =>

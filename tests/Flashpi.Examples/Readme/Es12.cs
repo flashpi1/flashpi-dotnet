@@ -10,7 +10,11 @@ internal sealed class Example : ReadmeContext
 {
     public async Task RunAsync()
     {
-        var result = await flashpi.Documents.WithResponse.GetAsync(documentId);
-        Console.WriteLine($"{result.Data.Status} {result.StatusCode} {result.RequestId}");
+        var document = await flashpi.Documents.GetAsync(documentId, new RequestOptions
+        {
+            Timeout = TimeSpan.FromSeconds(10),
+            Language = Language.Spanish,
+            CorrelationId = "pedido-42",
+        });
     }
 }

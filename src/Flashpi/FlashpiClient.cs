@@ -128,7 +128,7 @@ public sealed class FlashpiClient : IDisposable
     /// <summary>Events of documents, certificates and email sending.</summary>
     public Events Events { get; }
 
-    /// <summary>The API's status.</summary>
+    /// <summary>The API's status and the availability of the SRI's web services.</summary>
     public StatusResource Status { get; }
 
     /// <summary>Closes the connections, unless the <see cref="HttpClient"/> came from you.</summary>

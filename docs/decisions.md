@@ -8,6 +8,25 @@ unless an entry says otherwise. Entries marked as the owner's were taken with th
 owner; the others were chosen while porting, after the Python SDK where the owner had not decided,
 and are listed so they can be confirmed or changed before 1.0.
 
+## 2026-12-01: the contract of 2026-12-01
+
+### Chosen while syncing (to be confirmed by the owner)
+
+- **Late members that are not lists.** The contract adds `companyName` and `jobTitle` (nullable
+  strings) to `IssuerOnboardingHolder` and `sri` (a `SriStatus`) to `Status` as required members.
+  As `required` members they would stop code that creates those records from compiling, as
+  `Certificate.warnings` would have, so they go in `LateMembers`, which no longer takes only
+  lists. A list still reads as empty. Any other member keeps the contract's type and is null when
+  code that creates the record leaves it out, as a required member an answer lacks already reads:
+  `CompanyName` and `JobTitle` are `string?`, and `ApiStatus.Sri` stays a `SriStatus` (with a
+  `null!` initializer), so code reading `status.Sri.Production` needs no null check for what every
+  answer has. The other choice, `SriStatus?`, would ask that check of every reader until 1.0. A
+  value type that cannot be null still cannot be listed: it would read as a value the API never
+  sent. The sync is a `fix:`, so release-please proposes 0.2.2.
+- **`SriEnvironmentStatusStatus`.** The enum of `SriEnvironmentStatus.status` keeps the
+  generator's name (schema and member), as the Java and PHP SDKs name it. It could be renamed
+  (`SriEnvironmentStatusKind`, as `ApiStatusKind`) in `EnumNames` before it is released.
+
 ## 2026-11-24: the contract of 2026-11-24
 
 ### Chosen while syncing (to be confirmed by the owner)

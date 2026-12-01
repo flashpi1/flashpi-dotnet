@@ -145,14 +145,20 @@ internal sealed partial class Generator
     /// <summary>
     /// Members of an answer that the contract made required after their record was released. They
     /// are not <c>required</c> in C#, which would stop code that creates the record (a test double,
-    /// for example) from compiling, and they are never null: a list reads as empty when it is not
-    /// set or an answer lacks it. Only lists of answers can be listed. A listed member that is not
-    /// required, or no longer exists, stops the generator.
+    /// for example) from compiling. A list is never null: it reads as empty when it is not set or an
+    /// answer lacks it. Any other member keeps the contract's type and is null when it is not set,
+    /// as a required member an answer lacks reads; a value type that cannot be null cannot be
+    /// listed, since it would read as a value the API never sent. Only members of answers can be
+    /// listed. A listed member that is not required, or no longer exists, stops the generator.
     /// </summary>
     private static readonly HashSet<string> LateMembers =
     [
         // Required since the contract of 2026-11-24.
         "Certificate.warnings",
+        // Required since the contract of 2026-12-01.
+        "IssuerOnboardingHolder.companyName",
+        "IssuerOnboardingHolder.jobTitle",
+        "Status.sri",
     ];
 
     /// <summary>C# names of enum values that have no letters or digits.</summary>
@@ -491,9 +497,10 @@ internal sealed partial class Generator
                 {
                     throw new GenerationException($"{where}.{key}: a request must send it, so it cannot be a late member");
                 }
-                if (type.Nullable || !type.Name.StartsWith("IReadOnlyList<", StringComparison.Ordinal))
+                if (type.IsValueType && !type.Nullable)
                 {
-                    throw new GenerationException($"{where}.{key}: only a list can be a late member (it reads as empty), not {type.Expression}");
+                    throw new GenerationException(
+                        $"{where}.{key}: a value type that cannot be null cannot be a late member (it would read as a value the API never sent), not {type.Expression}");
                 }
                 _usedLate.Add($"{placeKey}.{key}");
             }
@@ -1064,12 +1071,19 @@ internal sealed partial class Generator
     {
         var type = property.Type with { Nullable = property.Type.Nullable || !(property.Required || property.Late) };
         var doc = property.Doc.Length > 0 ? property.Doc : $"The `{property.JsonName}` member.";
-        if (property.Late)
+        var emptyList = property.Late && !type.Nullable && type.Name.StartsWith("IReadOnlyList<", StringComparison.Ordinal);
+        if (emptyList)
         {
             // System.Text.Json sets an init-only member an answer lacks to null, past any
             // initializer: the getter reads null as an empty list instead.
             doc += " Never null: an empty list when the record is created without it or an answer lacks it.";
             output.Append(Indent).Append($"private readonly {type.Expression}? _{property.JsonName};\n\n");
+        }
+        else if (property.Late)
+        {
+            doc += type.Nullable
+                ? " Code that creates the record need not set it (the contract added it later): it is null then."
+                : " Every answer has it, but code that creates the record need not set it (the contract added it later): it is null then.";
         }
         if (property.TriState)
         {
@@ -1098,7 +1112,7 @@ internal sealed partial class Generator
             output.Append(Indent).Append("}\n");
             return;
         }
-        if (property.Late)
+        if (emptyList)
         {
             output.Append(Indent).Append($"public {type.Expression} {property.Name}\n");
             output.Append(Indent).Append("{\n");
@@ -1107,7 +1121,9 @@ internal sealed partial class Generator
             output.Append(Indent).Append("}\n");
             return;
         }
-        output.Append(Indent).Append($"public {required}{type.Expression} {property.Name} {{ get; init; }}\n");
+        // Not required, yet of the type the contract gives it, which may not be null.
+        var initializer = property.Late && !type.Nullable ? " = null!;" : "";
+        output.Append(Indent).Append($"public {required}{type.Expression} {property.Name} {{ get; init; }}{initializer}\n");
     }
 
     private static void EmitEnum(StringBuilder output, EnumModel model)
@@ -1307,8 +1323,8 @@ internal sealed record PropertyModel(string JsonName, string Name, TypeRef Type,
     public bool Secret { get; init; }
 
     /// <summary>
-    /// Required by the contract since after its record was released: not <c>required</c> in C#,
-    /// and an empty list when it is not set or an answer lacks it.
+    /// Required by the contract since after its record was released: not <c>required</c> in C#. A
+    /// list is empty when it is not set or an answer lacks it, any other member null.
     /// </summary>
     public bool Late { get; init; }
 }

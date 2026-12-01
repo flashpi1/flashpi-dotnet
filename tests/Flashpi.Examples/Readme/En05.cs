@@ -10,6 +10,23 @@ internal sealed class Example : ReadmeContext
 {
     public async Task RunAsync()
     {
-        await flashpi.Invoices.CreateAsync(body, new RequestOptions { IdempotencyKey = $"order-{order.Id}" });
+        try
+        {
+            await flashpi.Invoices.CreateAsync(body);
+        }
+        catch (UnprocessableEntityException error)
+        {
+            Console.WriteLine(error.Code); // validation_failed, total_mismatch, ...
+            foreach (var field in error.Errors)
+            {
+                Console.WriteLine($"{field.Field}: {field.Message}");
+            }
+            throw;
+        }
+        catch (ApiException error)
+        {
+            Console.WriteLine($"{error.StatusCode} {error.Code} {error.RequestId}"); // share RequestId with support
+            throw;
+        }
     }
 }

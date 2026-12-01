@@ -101,6 +101,19 @@ All of them return the document. By default the answer comes right away with the
 default, up to 30 s with `WaitTimeoutSeconds`) and returns `authorized`, `rejected` or `failed`;
 if the SRI takes longer, it returns `processing` or `pending_sri` and the document carries on.
 
+`flashpi.Status.GetAsync()` tells whether the SRI's web services answer in each environment,
+which Flashpi checks every minute: `operational`, `degraded` (they answer in 3 seconds or more),
+`outage` (two checks in a row failed; Flashpi keeps the documents and retries them) or `unknown`
+(no recent check).
+
+```csharp
+var sri = (await flashpi.Status.GetAsync()).Sri.Production; // Sri.Test: the test environment
+if (sri.Status != SriEnvironmentStatusStatus.Operational)
+{
+    Console.WriteLine($"SRI: {sri.Status} since {sri.Since}, {sri.LatencyMs} ms");
+}
+```
+
 In invoices, debit notes, purchase settlements and the supporting documents of a withholding,
 the last payment may leave out `Amount`: Flashpi gives it what the other payments leave of the
 total (all of it when it is the only one). With several payments none can be zero
@@ -366,6 +379,10 @@ await foreach (var establishment in flashpi.Issuers.Establishments.ListAsync(com
     Console.WriteLine(establishment.Code);
 }
 ```
+
+Once it is `ready`, `onboarding.Certificate?.Holder` tells whose signature it is: show
+`CompanyName` as the company (`null` for a natural person) and `JobTitle` as the holder's job
+title. `Organization` is the O as the certificate states it, where some CAs put their own name.
 
 The .p12 can be bytes or a `Stream` (`File.OpenRead("signature.p12")`), up to 1 MiB; the SDK
 reads it once and does not close it.

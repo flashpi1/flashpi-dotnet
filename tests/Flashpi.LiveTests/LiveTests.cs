@@ -21,6 +21,9 @@ public sealed class LiveTests(LiveInvoice live) : IClassFixture<LiveInvoice>
         live.SkipWithoutSettings();
         var status = await live.Client.Status.GetAsync();
         Assert.Equal(ApiStatusKind.Operational, status.Status);
+        // Both SRI environments have a status, whichever it is.
+        Assert.NotEqual("", status.Sri.Test.Status.Value);
+        Assert.NotEqual("", status.Sri.Production.Status.Value);
     }
 
     [Fact]

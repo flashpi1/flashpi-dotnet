@@ -10,12 +10,10 @@ internal sealed class Example : ReadmeContext
 {
     public async Task RunAsync()
     {
-        var document = await flashpi.Documents.GetAsync(invoice.Id);
-
-        var xml = await flashpi.Documents.GetXmlAsync(invoice.Id); // xml.Kind: Authorized cuando ya lo autorizó el SRI
-        var pdf = await flashpi.Documents.GetPdfAsync(invoice.Id); // el RIDE, en bytes
-        await File.WriteAllBytesAsync($"{invoice.AccessKey}.pdf", pdf);
-
-        await flashpi.Documents.SendEmailAsync(invoice.Id); // reenvía RIDE y XML al correo del comprador
+        var sri = (await flashpi.Status.GetAsync()).Sri.Production; // Sri.Test: el ambiente de pruebas
+        if (sri.Status != SriEnvironmentStatusStatus.Operational)
+        {
+            Console.WriteLine($"SRI: {sri.Status} desde {sri.Since}, {sri.LatencyMs} ms");
+        }
     }
 }
