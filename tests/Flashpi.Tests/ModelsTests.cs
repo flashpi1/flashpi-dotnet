@@ -143,11 +143,11 @@ public sealed class ModelsTests
         using var test = new Harness(api);
         var status = await test.Client.Status.GetAsync();
         Assert.Equal(ApiStatusKind.Operational, status.Status);
-        Assert.Equal(SriEnvironmentStatusStatus.Degraded, status.Sri.Test.Status);
+        Assert.Equal(SriEnvironmentStatusKind.Degraded, status.Sri.Test.Status);
         Assert.Equal(new DateTimeOffset(2026, 11, 27, 19, 2, 11, TimeSpan.Zero), status.Sri.Test.Since);
         Assert.Equal(new DateTimeOffset(2026, 11, 27, 19, 30, 5, TimeSpan.Zero), status.Sri.Test.CheckedAt);
         Assert.Equal(3140, status.Sri.Test.LatencyMs);
-        Assert.Equal(SriEnvironmentStatusStatus.Outage, status.Sri.Production.Status);
+        Assert.Equal(SriEnvironmentStatusKind.Outage, status.Sri.Production.Status);
         Assert.Equal(new DateTimeOffset(2026, 11, 27, 19, 10, 0, TimeSpan.Zero), status.Sri.Production.Since);
         Assert.Null(status.Sri.Production.LatencyMs);
     }
@@ -157,10 +157,10 @@ public sealed class ModelsTests
     {
         foreach (var (text, expected) in new[]
         {
-            ("operational", SriEnvironmentStatusStatus.Operational),
-            ("degraded", SriEnvironmentStatusStatus.Degraded),
-            ("outage", SriEnvironmentStatusStatus.Outage),
-            ("unknown", SriEnvironmentStatusStatus.Unknown),
+            ("operational", SriEnvironmentStatusKind.Operational),
+            ("degraded", SriEnvironmentStatusKind.Degraded),
+            ("outage", SriEnvironmentStatusKind.Outage),
+            ("unknown", SriEnvironmentStatusKind.Unknown),
         })
         {
             var json = $"{{\"status\":\"{text}\",\"since\":null,\"checkedAt\":null,\"latencyMs\":null}}";
@@ -171,7 +171,7 @@ public sealed class ModelsTests
         // An environment not checked yet: unknown, with no dates and no latency.
         var notChecked = JsonSerializer.Deserialize(
             "{\"status\":\"unknown\",\"since\":null,\"checkedAt\":null,\"latencyMs\":null}", Json.TypeInfo<SriEnvironmentStatus>())!;
-        Assert.Equal(SriEnvironmentStatusStatus.Unknown, notChecked.Status);
+        Assert.Equal(SriEnvironmentStatusKind.Unknown, notChecked.Status);
         Assert.Null(notChecked.Since);
         Assert.Null(notChecked.CheckedAt);
         Assert.Null(notChecked.LatencyMs);
@@ -181,37 +181,42 @@ public sealed class ModelsTests
             "{\"status\":\"maintenance\",\"since\":\"2026-12-01T05:00:00.000Z\",\"checkedAt\":null,\"latencyMs\":null}",
             Json.TypeInfo<SriEnvironmentStatus>())!;
         Assert.Equal("maintenance", later.Status.Value);
-        Assert.Equal(new SriEnvironmentStatusStatus("maintenance"), later.Status);
-        Assert.NotEqual(SriEnvironmentStatusStatus.Unknown, later.Status);
+        Assert.Equal(new SriEnvironmentStatusKind("maintenance"), later.Status);
+        Assert.NotEqual(SriEnvironmentStatusKind.Unknown, later.Status);
         Assert.Contains("\"status\":\"maintenance\"", JsonSerializer.Serialize(later, Json.TypeInfo<SriEnvironmentStatus>()));
     }
 
     [Fact]
-    public void Creates_a_holder_and_a_status_without_the_members_of_2026_12_01_as_code_written_before_them_does()
+    public void Requires_the_members_of_2026_12_01_as_the_contract_does()
     {
-        // CompanyName, JobTitle and Sri came with the contract of 2026-12-01: setting them is not
-        // required, so this still compiles, and they are null.
-        var holder = new IssuerOnboardingHolder { CommonName = "MARIA PEREZ", Organization = "SUPERMERCADOS LA PRADERA S.A." };
-        Assert.Null(holder.CompanyName);
-        Assert.Null(holder.JobTitle);
+        // Nobody used the API before them (owner, 2026-12-01): they are required, as the contract
+        // says, not late members.
+        foreach (var (type, member) in new[]
+                 {
+                     (typeof(IssuerOnboardingHolder), nameof(IssuerOnboardingHolder.CompanyName)),
+                     (typeof(IssuerOnboardingHolder), nameof(IssuerOnboardingHolder.JobTitle)),
+                     (typeof(ApiStatus), nameof(ApiStatus.Sri)),
+                 })
+        {
+            Assert.True(
+                type.GetProperty(member)!.IsDefined(typeof(System.Runtime.CompilerServices.RequiredMemberAttribute), false),
+                $"{type.Name}.{member}");
+        }
+        var holder = new IssuerOnboardingHolder
+        {
+            CommonName = "MARIA PEREZ",
+            Organization = "FIRMASEGURA S.A.S.",
+            CompanyName = "SUPERMERCADOS LA PRADERA S.A.",
+            JobTitle = "GERENTE",
+        };
         Assert.Equal(holder, holder with { });
-        Assert.Equal(
-            "{\"commonName\":\"MARIA PEREZ\",\"organization\":\"SUPERMERCADOS LA PRADERA S.A.\"}",
+        Assert.Contains(
+            "\"companyName\":\"SUPERMERCADOS LA PRADERA S.A.\",\"jobTitle\":\"GERENTE\"",
             JsonSerializer.Serialize(holder, Json.TypeInfo<IssuerOnboardingHolder>()));
-        var status = new ApiStatus { Status = ApiStatusKind.Operational };
-        Assert.Null(status.Sri);
-        Assert.Equal("{\"status\":\"operational\"}", JsonSerializer.Serialize(status, Json.TypeInfo<ApiStatus>()));
-        // An answer without them reads them as null too, as any member it lacks.
-        Assert.Null(JsonSerializer.Deserialize("{\"status\":\"operational\"}", Json.TypeInfo<ApiStatus>())!.Sri);
-        Assert.Null(JsonSerializer.Deserialize("{\"commonName\":\"X\",\"organization\":null}", Json.TypeInfo<IssuerOnboardingHolder>())!.CompanyName);
-        // Set, they compare and write like any member.
-        var environment = new SriEnvironmentStatus { Status = SriEnvironmentStatusStatus.Unknown, Since = null, CheckedAt = null, LatencyMs = null };
-        var checkedStatus = status with { Sri = new SriStatus { Test = environment, Production = environment } };
-        Assert.Equal(checkedStatus, status with { Sri = new SriStatus { Test = environment with { }, Production = environment } });
-        Assert.NotEqual(status, checkedStatus);
-        Assert.Contains("\"sri\":{\"test\":{\"status\":\"unknown\"}", JsonSerializer.Serialize(checkedStatus, Json.TypeInfo<ApiStatus>()));
-        var company = holder with { CompanyName = "SUPERMERCADOS LA PRADERA S.A.", JobTitle = "GERENTE" };
-        Assert.Contains("\"companyName\":\"SUPERMERCADOS LA PRADERA S.A.\",\"jobTitle\":\"GERENTE\"", JsonSerializer.Serialize(company, Json.TypeInfo<IssuerOnboardingHolder>()));
+        var environment = new SriEnvironmentStatus { Status = SriEnvironmentStatusKind.Unknown, Since = null, CheckedAt = null, LatencyMs = null };
+        var status = new ApiStatus { Status = ApiStatusKind.Operational, Sri = new SriStatus { Test = environment, Production = environment } };
+        Assert.Equal(status, status with { Sri = new SriStatus { Test = environment with { }, Production = environment } });
+        Assert.Contains("\"sri\":{\"test\":{\"status\":\"unknown\"", JsonSerializer.Serialize(status, Json.TypeInfo<ApiStatus>()));
     }
 
     [Fact]

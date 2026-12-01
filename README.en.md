@@ -108,7 +108,7 @@ which Flashpi checks every minute: `operational`, `degraded` (they answer in 3 s
 
 ```csharp
 var sri = (await flashpi.Status.GetAsync()).Sri.Production; // Sri.Test: the test environment
-if (sri.Status != SriEnvironmentStatusStatus.Operational)
+if (sri.Status != SriEnvironmentStatusKind.Operational)
 {
     Console.WriteLine($"SRI: {sri.Status} since {sri.Since}, {sri.LatencyMs} ms");
 }

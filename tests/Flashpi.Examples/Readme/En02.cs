@@ -11,7 +11,7 @@ internal sealed class Example : ReadmeContext
     public async Task RunAsync()
     {
         var sri = (await flashpi.Status.GetAsync()).Sri.Production; // Sri.Test: the test environment
-        if (sri.Status != SriEnvironmentStatusStatus.Operational)
+        if (sri.Status != SriEnvironmentStatusKind.Operational)
         {
             Console.WriteLine($"SRI: {sri.Status} since {sri.Since}, {sri.LatencyMs} ms");
         }
