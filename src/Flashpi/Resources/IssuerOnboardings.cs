@@ -10,7 +10,10 @@ namespace Flashpi.Resources;
 /// Creates an issuer from its .p12: upload the certificate, wait while the onboarding is
 /// <c>verifying</c> until it is <c>ready</c> (Flashpi reads the holder, RUC and SRI data) or
 /// <c>rejected</c>, review the prefill, then complete it. Needs an account-scoped API key with
-/// read_write access.
+/// read_write access. Show the holder's <see cref="IssuerOnboardingHolder.CompanyName"/> as the
+/// company and <see cref="IssuerOnboardingHolder.JobTitle"/> as the job title: its
+/// <see cref="IssuerOnboardingHolder.Organization"/> is the certificate's raw O, where some CAs put
+/// their own name.
 /// </summary>
 public sealed class IssuerOnboardings
 {
