@@ -136,15 +136,15 @@ public sealed class GeneratorTests
     }
 
     [Fact]
-    public void Fails_on_a_late_member_that_is_not_a_required_list_of_an_answer()
+    public void Fails_on_a_late_member_not_required_by_an_answer_or_of_a_value_type()
     {
         Assert.Contains(
             "Table entries that match nothing in the document: Certificate.warnings",
             Fails(document => Schemas(document)["Certificate"]!["required"]!.AsArray().Remove(
                 Schemas(document)["Certificate"]!["required"]!.AsArray().First(name => (string?)name == "warnings"))));
         Assert.Contains(
-            "Certificate.warnings: only a list can be a late member (it reads as empty), not string",
-            Fails(document => Schemas(document)["Certificate"]!["properties"]!["warnings"] = new JsonObject { ["type"] = "string" }));
+            "Certificate.warnings: a value type that cannot be null cannot be a late member (it would read as a value the API never sent), not bool",
+            Fails(document => Schemas(document)["Certificate"]!["properties"]!["warnings"] = new JsonObject { ["type"] = "boolean" }));
         Assert.Contains(
             "Certificate.warnings: a request must send it, so it cannot be a late member",
             Fails(document => document["paths"]!["/v1/status"]!["get"]!["requestBody"] = new JsonObject
