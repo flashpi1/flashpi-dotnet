@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Flashpi.Internal;
@@ -198,8 +199,9 @@ public sealed class ModelsTests
                      (typeof(ApiStatus), nameof(ApiStatus.Sri)),
                  })
         {
+            // By name: on netstandard2.0 the library carries its own RequiredMemberAttribute.
             Assert.True(
-                type.GetProperty(member)!.IsDefined(typeof(System.Runtime.CompilerServices.RequiredMemberAttribute), false),
+                type.GetProperty(member)!.CustomAttributes.Any(attribute => attribute.AttributeType.Name == "RequiredMemberAttribute"),
                 $"{type.Name}.{member}");
         }
         var holder = new IssuerOnboardingHolder
