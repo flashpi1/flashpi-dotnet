@@ -214,15 +214,22 @@ public sealed partial record AccountEvent : Event
 }
 
 /// <summary>
-/// Public status of the Flashpi API. Components and SRI notices are on the status page,
-/// https://flashpi.com.ec/status.
+/// Public status of the Flashpi API and of the SRI. The status page, https://flashpi.com.ec/status,
+/// also shows the console, the docs and the notices.
 /// </summary>
 [GeneratedCode("Flashpi.Tools", "1.0")]
 public sealed partial record ApiStatus
 {
-    /// <summary>Overall status of Flashpi.</summary>
+    /// <summary>Overall status of Flashpi: <c>operational</c> whenever the API answers.</summary>
     [JsonPropertyName("status")]
     public required ApiStatusKind Status { get; init; }
+
+    /// <summary>
+    /// Availability of the SRI's web services per environment. Every answer has it, but code that
+    /// creates the record need not set it (the contract added it later): it is null then.
+    /// </summary>
+    [JsonPropertyName("sri")]
+    public SriStatus Sri { get; init; } = null!;
 }
 
 /// <summary>
@@ -3739,9 +3746,28 @@ public sealed partial record IssuerOnboardingHolder
     [JsonPropertyName("commonName")]
     public required string? CommonName { get; init; }
 
-    /// <summary>Organization (O): usually the company of a legal representative.</summary>
+    /// <summary>
+    /// Organization (O) as the certificate's subject states it. Some CAs put their own name there:
+    /// show companyName as the company.
+    /// </summary>
     [JsonPropertyName("organization")]
     public required string? Organization { get; init; }
+
+    /// <summary>
+    /// The company (razón social) the certificate states: where the issuing CA keeps it (its own
+    /// field on older certificates, else the subject's O), never the CA's own name. Null for a
+    /// natural person or when it is not known. Code that creates the record need not set it (the
+    /// contract added it later): it is null then.
+    /// </summary>
+    [JsonPropertyName("companyName")]
+    public string? CompanyName { get; init; }
+
+    /// <summary>
+    /// The holder's job title (cargo), when the certificate states it. Code that creates the record
+    /// need not set it (the contract added it later): it is null then.
+    /// </summary>
+    [JsonPropertyName("jobTitle")]
+    public string? JobTitle { get; init; }
 }
 
 /// <summary>
@@ -4972,6 +4998,131 @@ public sealed partial record RotateWebhookEndpointSecret
 [GeneratedCode("Flashpi.Tools", "1.0")]
 public sealed partial record SendDocumentEmail
 {
+}
+
+/// <summary>
+/// Availability of one SRI environment's web services, as Flashpi checks them every minute from its
+/// servers: the reception service's WSDL and a query of the authorization service that creates
+/// nothing.
+/// </summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+public sealed partial record SriEnvironmentStatus
+{
+    /// <summary>
+    /// <c>operational</c>: both web services answered in the latest check. <c>degraded</c>: they
+    /// answered, the slower one in 3 seconds or more. <c>outage</c>: two checks in a row failed (no
+    /// answer within 10 seconds, an HTTP error or an unexpected answer); while the SRI does not
+    /// answer, Flashpi keeps the documents and retries them. <c>unknown</c>: no recent check (none
+    /// answered yet, or the latest is more than 5 minutes old).
+    /// </summary>
+    [JsonPropertyName("status")]
+    public required SriEnvironmentStatusStatus Status { get; init; }
+
+    /// <summary>Since when <c>status</c> holds; null while it is <c>unknown</c>.</summary>
+    [JsonPropertyName("since")]
+    public required DateTimeOffset? Since { get; init; }
+
+    /// <summary>When the latest check finished; null before the first one.</summary>
+    [JsonPropertyName("checkedAt")]
+    public required DateTimeOffset? CheckedAt { get; init; }
+
+    /// <summary>
+    /// The slower web service's answer time in the latest check, in milliseconds; null when the
+    /// status is <c>outage</c> or <c>unknown</c>, or when the latest check failed.
+    /// </summary>
+    [JsonPropertyName("latencyMs")]
+    public required int? LatencyMs { get; init; }
+}
+
+/// <summary>
+/// <c>operational</c>: both web services answered in the latest check. <c>degraded</c>: they
+/// answered, the slower one in 3 seconds or more. <c>outage</c>: two checks in a row failed (no
+/// answer within 10 seconds, an HTTP error or an unexpected answer); while the SRI does not answer,
+/// Flashpi keeps the documents and retries them. <c>unknown</c>: no recent check (none answered
+/// yet, or the latest is more than 5 minutes old). Values this version of the SDK does not know yet
+/// are kept as they are: compare with the static members, or read <c>Value</c>.
+/// </summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+[JsonConverter(typeof(SriEnvironmentStatusStatus.Converter))]
+public readonly partial struct SriEnvironmentStatusStatus : IEquatable<SriEnvironmentStatusStatus>, IComparable<SriEnvironmentStatusStatus>
+{
+    private readonly string? _value;
+
+    /// <summary>
+    /// A value as the API writes it, also one this version of the SDK does not know yet.
+    /// </summary>
+    public SriEnvironmentStatusStatus(string value) => _value = value ?? throw new ArgumentNullException(nameof(value));
+
+    /// <summary><c>operational</c>.</summary>
+    public static SriEnvironmentStatusStatus Operational { get; } = new("operational");
+
+    /// <summary><c>degraded</c>.</summary>
+    public static SriEnvironmentStatusStatus Degraded { get; } = new("degraded");
+
+    /// <summary><c>outage</c>.</summary>
+    public static SriEnvironmentStatusStatus Outage { get; } = new("outage");
+
+    /// <summary><c>unknown</c>.</summary>
+    public static SriEnvironmentStatusStatus Unknown { get; } = new("unknown");
+
+    /// <summary>The value as the API writes it (empty for the default value).</summary>
+    public string Value => _value ?? string.Empty;
+
+    /// <summary>Whether both values are the same.</summary>
+    public static bool operator ==(SriEnvironmentStatusStatus left, SriEnvironmentStatusStatus right) => left.Equals(right);
+
+    /// <summary>Whether the values differ.</summary>
+    public static bool operator !=(SriEnvironmentStatusStatus left, SriEnvironmentStatusStatus right) => !left.Equals(right);
+
+    /// <summary>
+    /// The value of a text as the API writes it; null is the default (empty) value, as a JSON null
+    /// reads.
+    /// </summary>
+    public static implicit operator SriEnvironmentStatusStatus(string? value) => value is null ? default : new(value);
+
+    /// <summary>Whether both values are the same (ordinal comparison).</summary>
+    public bool Equals(SriEnvironmentStatusStatus other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
+
+    /// <summary>Whether the object is the same value.</summary>
+    public override bool Equals(object? obj) => obj is SriEnvironmentStatusStatus other && Equals(other);
+
+    /// <summary>Orders the values by their text (ordinal comparison).</summary>
+    public int CompareTo(SriEnvironmentStatusStatus other) => string.CompareOrdinal(Value, other.Value);
+
+    /// <summary>A hash code of the value.</summary>
+    public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Value);
+
+    /// <summary>The value as the API writes it.</summary>
+    public override string ToString() => Value;
+
+    internal sealed class Converter : ExtensibleEnumConverter<SriEnvironmentStatusStatus>
+    {
+        protected override SriEnvironmentStatusStatus Create(string value) => new(value);
+    }
+}
+
+/// <summary>
+/// Availability of the SRI per environment: <c>test</c> is the pruebas environment (documents of
+/// test keys), <c>production</c> the production one (documents of live keys).
+/// </summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+public sealed partial record SriStatus
+{
+    /// <summary>
+    /// Availability of one SRI environment's web services, as Flashpi checks them every minute from
+    /// its servers: the reception service's WSDL and a query of the authorization service that
+    /// creates nothing.
+    /// </summary>
+    [JsonPropertyName("test")]
+    public required SriEnvironmentStatus Test { get; init; }
+
+    /// <summary>
+    /// Availability of one SRI environment's web services, as Flashpi checks them every minute from
+    /// its servers: the reception service's WSDL and a query of the authorization service that
+    /// creates nothing.
+    /// </summary>
+    [JsonPropertyName("production")]
+    public required SriEnvironmentStatus Production { get; init; }
 }
 
 /// <summary>The supplier document whose taxes are withheld, usually an invoice.</summary>
@@ -6561,6 +6712,8 @@ public readonly partial struct WithholdingTax : IEquatable<WithholdingTax>, ICom
 [JsonSerializable(typeof(ProblemDetails))]
 [JsonSerializable(typeof(RotateWebhookEndpointSecret))]
 [JsonSerializable(typeof(SendDocumentEmail))]
+[JsonSerializable(typeof(SriEnvironmentStatus))]
+[JsonSerializable(typeof(SriStatus))]
 [JsonSerializable(typeof(SupportingDocument))]
 [JsonSerializable(typeof(SupportingDocumentTax))]
 [JsonSerializable(typeof(UnknownEvent))]

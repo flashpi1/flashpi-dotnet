@@ -155,6 +155,10 @@ internal sealed partial class Generator
     [
         // Required since the contract of 2026-11-24.
         "Certificate.warnings",
+        // Required since the contract of 2026-12-01.
+        "IssuerOnboardingHolder.companyName",
+        "IssuerOnboardingHolder.jobTitle",
+        "Status.sri",
     ];
 
     /// <summary>C# names of enum values that have no letters or digits.</summary>
