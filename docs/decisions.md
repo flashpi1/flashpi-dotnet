@@ -8,6 +8,18 @@ unless an entry says otherwise. Entries marked as the owner's were taken with th
 owner; the others were chosen while porting, after the Python SDK where the owner had not decided,
 and are listed so they can be confirmed or changed before 1.0.
 
+## 2026-12-01: the contract of 2026-12-01
+
+### The owner's decisions
+
+- **New required members are `required`.** The contract adds `companyName` and `jobTitle`
+  (nullable strings) to `IssuerOnboardingHolder` and `sri` (a `SriStatus`) to `Status` as required
+  members. Nobody uses the API yet, so they are `required` in C#, as the contract says, rather than
+  late members: `LateMembers` keeps taking only lists.
+- **`SriEnvironmentStatusKind`.** The enum of `SriEnvironmentStatus.status` is named in
+  `EnumNames`, as `ApiStatusKind` is for `Status.status`, instead of the generator's
+  `SriEnvironmentStatusStatus`.
+
 ## 2026-11-24: the contract of 2026-11-24
 
 ### Chosen while syncing (to be confirmed by the owner)
