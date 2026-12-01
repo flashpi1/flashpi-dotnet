@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3](https://github.com/flashpi1/flashpi-dotnet/compare/v0.2.2...v0.2.3) (2026-12-01)
+
+
+### Bug fixes
+
+* **models:** add the billing error codes insufficient_credits and credits_frozen ([7b5e329](https://github.com/flashpi1/flashpi-dotnet/commit/7b5e329fab6c4e4e0b74c89c97b746cd0eff88a5))
+* **models:** add the billing error codes insufficient_credits and credits_frozen ([979d9b6](https://github.com/flashpi1/flashpi-dotnet/commit/979d9b65f4afc2d5fbf694ac195276bb745fd1f6))
+
 ## [0.2.2](https://github.com/flashpi1/flashpi-dotnet/compare/v0.2.1...v0.2.2) (2026-12-01)
 
 
