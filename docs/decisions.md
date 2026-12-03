@@ -8,6 +8,41 @@ unless an entry says otherwise. Entries marked as the owner's were taken with th
 owner; the others were chosen while porting, after the Python SDK where the owner had not decided,
 and are listed so they can be confirmed or changed before 1.0.
 
+## 2026-12-02: bulk exports and deleting certificates
+
+### The owner's decisions
+
+- **The download link, not the ZIP.** `Exports.GetDownloadLinkAsync(exportId)` returns the API's
+  `ExportDownload` (`Url`, `ExpiresAt`, `Filename`) and nothing else: no method fetches the ZIP.
+  The READMEs show how to fetch it from `Url` with the reader's own `HttpClient` and no
+  `Authorization` header (the storage refuses a second kind of authentication, and the API key
+  must never reach it), and that the link works for 5 minutes, so a new one is asked for whenever
+  needed.
+- **No wait helper.** An export is followed with the `export.completed` and `export.failed`
+  webhooks or with `Exports.GetAsync`; the SDK does not poll.
+- **Deleting a certificate returns it.** `Issuers.Certificates.DeleteAsync(issuerId,
+  certificateId)` is a `Task<Certificate>` (status `deleted`, with `DeletedAt`), as the API answers
+  200 with the certificate, unlike the other `DeleteAsync` methods, which return a `Task`.
+
+### Chosen while porting (to be confirmed by the owner)
+
+- **Names.** `FlashpiClient.Exports` (`CreateAsync`, `ListAsync`, `GetAsync`,
+  `GetDownloadLinkAsync`, and their `WithResponse` twins), `ExportListParams` for the list's query,
+  and one `ExportStatus` for `Export.status` and the list's `status` filter (`EnumNames`), as
+  `DocumentStatus` serves documents. `ExportEvent.type` is `EventType`, so `ExportEvent` derives
+  from `Event` like the other events. `Export.failureCode` stays a string, as the contract does not
+  enumerate it.
+- **`Certificate.DeletedAt` is `required`.** The contract adds it as a required, nullable member;
+  as with the members of 2026-12-01, it is `required` in C# rather than a late member (only lists
+  can be), so code that creates a `Certificate` sets it (`DeletedAt = null`).
+- **Retries of a certificate deletion.** A 503 `service_unavailable` (deleted, but the .p12 is not
+  erased yet) is retried like any 5xx, and deleting again finishes it. A retried DELETE answered
+  404 counts as done only for the DELETEs without a body: a deleted certificate stays and is
+  answered again, so a 404 on its retry is thrown as a `NotFoundException`.
+- **The contract sync sends a User-Agent.** The website's firewall answers 403 to requests
+  without one, which HttpClient does not send by itself, so `openapi sync` and the daily
+  workflow failed.
+
 ## 2026-12-01: the contract of 2026-12-01
 
 ### The owner's decisions
