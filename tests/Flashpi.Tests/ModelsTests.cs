@@ -304,6 +304,16 @@ public sealed class ModelsTests
     }
 
     [Fact]
+    public void Writes_an_income_tax_withholding_without_its_rate()
+    {
+        // A code with one percentage in the Catálogo ATS takes it when the request leaves it out.
+        var withholding = new Withholding { Tax = WithholdingTax.IncomeTax, Code = "312", TaxableBase = "1000.00" };
+        Assert.Equal(
+            "{\"tax\":\"income_tax\",\"code\":\"312\",\"taxableBase\":\"1000.00\"}",
+            Encoding.UTF8.GetString(Json.Serialize(withholding)));
+    }
+
+    [Fact]
     public void Sends_null_for_an_optional_nullable_member_only_when_it_was_set()
     {
         Assert.Equal("{}", Encoding.UTF8.GetString(Json.Serialize(new UpdateIssuer())));
