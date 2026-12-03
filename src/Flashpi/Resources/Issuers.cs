@@ -394,9 +394,10 @@ public sealed class Certificates
         (await WithResponse.GetAsync(issuerId, certificateId, options, cancellationToken).ConfigureAwait(false)).Data;
 
     /// <summary>
-    /// Deletes a certificate: its .p12 and password are erased and it never signs again, so
-    /// documents created afterwards fail until another certificate is accepted. Returns the
-    /// certificate with status <c>deleted</c> and its <c>DeletedAt</c>; its public data stays.
+    /// Deletes a certificate: its .p12 and password are erased and it never signs again, so until
+    /// another certificate is accepted issuing is refused with 409 <c>certificate_required</c>, and
+    /// documents created before that and not signed yet fail with it. Returns the certificate with
+    /// status <c>deleted</c> and its <c>DeletedAt</c>; its public data stays.
     /// Deleting a deleted certificate changes nothing. Refused with 409
     /// <c>certificate_in_use</c> while documents are being signed with it or while it is still
     /// <c>processing</c> (try again in a few minutes), and with 403 <c>live_key_required</c> when a

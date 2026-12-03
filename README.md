@@ -224,23 +224,34 @@ catch (ApiException error)
 }
 ```
 
-| Clase                          | Estado | Ejemplos de `Code`                                                                                      |
-| ------------------------------ | ------ | ------------------------------------------------------------------------------------------------------- |
-| `BadRequestException`          | 400    | `malformed_json`, `invalid_idempotency_key`                                                             |
-| `AuthenticationException`      | 401    | `authentication_required`, `invalid_api_key`                                                            |
-| `ApiException`                 | 402    | `insufficient_credits`                                                                                  |
-| `PermissionDeniedException`    | 403    | `key_read_only`, `key_scope_mismatch`, `ip_not_allowed`, `live_key_required`, `credits_frozen`          |
-| `NotFoundException`            | 404    | `not_found`                                                                                             |
-| `ConflictException`            | 409    | `sequential_already_used`, `ride_not_available`, `webhook_endpoint_limit_reached`, `export_in_progress` |
-| `ApiException`                 | 410    | `export_expired`                                                                                        |
-| `UnprocessableEntityException` | 422    | `validation_failed`, `total_mismatch`                                                                   |
-| `RateLimitException`           | 429    | `demo_issuer_quota_exceeded`, `account_email_limit_reached`                                             |
-| `InternalServerException`      | 5xx    | `internal_error`                                                                                        |
-| `ApiConnectionException`       | —      | sin respuesta (red); `ApiTimeoutException` si se agotó el plazo                                         |
+| Clase                          | Estado | Ejemplos de `Code`                                                                             |
+| ------------------------------ | ------ | ---------------------------------------------------------------------------------------------- |
+| `BadRequestException`          | 400    | `malformed_json`, `invalid_idempotency_key`                                                    |
+| `AuthenticationException`      | 401    | `authentication_required`, `invalid_api_key`                                                   |
+| `ApiException`                 | 402    | `insufficient_credits`                                                                         |
+| `PermissionDeniedException`    | 403    | `key_read_only`, `key_scope_mismatch`, `ip_not_allowed`, `live_key_required`, `credits_frozen` |
+| `NotFoundException`            | 404    | `not_found`                                                                                    |
+| `ConflictException`            | 409    | `sequential_already_used`, `certificate_required`, `ride_not_available`, `export_in_progress`  |
+| `ApiException`                 | 410    | `export_expired`                                                                               |
+| `UnprocessableEntityException` | 422    | `validation_failed`, `total_mismatch`                                                          |
+| `RateLimitException`           | 429    | `demo_issuer_quota_exceeded`, `account_email_limit_reached`                                    |
+| `InternalServerException`      | 5xx    | `internal_error`                                                                               |
+| `ApiConnectionException`       | —      | sin respuesta (red); `ApiTimeoutException` si se agotó el plazo                                |
 
 Todas derivan de `FlashpiException`. Algunos errores traen datos extra en `error.Problem`, por
 ejemplo `DocumentId`, `Limit`, `ResetsAt` o `RideStatus`. Para recibir los mensajes en español:
 `Language = Language.Spanish` en `FlashpiClientOptions`.
+
+Al emitir, un 409 `certificate_required`, `certificate_expired`, `certificate_not_yet_valid`,
+`certificate_blocked` o `certificate_revoked` significa que el emisor no tiene un certificado que
+pueda firmar en el modo de la clave (ninguno aceptado, o el motivo del más reciente): no se crea
+nada ni se usa un secuencial, así que vuelve a emitir cuando haya uno. No se reintenta.
+
+Un 422 `validation_failed` también lista en `Errors` las reglas del SRI que la API revisa al
+emitir, por ejemplo `final_consumer_limit_exceeded` (una factura a consumidor final de más de
+USD 50,00, IVA incluido) y, en una nota de crédito sobre una factura que emitiste con Flashpi,
+`modified_document_not_authorized`, `date_mismatch`, `final_consumer_invoice` y
+`credit_exceeds_invoice`. El mensaje dice el límite, la fecha, el estado o el saldo disponible.
 
 ## Reintentos e idempotencia
 
@@ -450,8 +461,9 @@ Para **eliminar un certificado** que Flashpi ya no debe guardar (una firma que r
 que subiste por error), llama a `flashpi.Issuers.Certificates.DeleteAsync(issuerId, certificateId)`.
 Flashpi borra el .p12 y su contraseña de inmediato y devuelve el certificado con `Status`
 `deleted` y `DeletedAt`; sus datos públicos quedan, para que los comprobantes que firmó sigan
-siendo explicables. El emisor no firma hasta que se acepte otro certificado: si reemplazas una
-firma, sube primero la nueva. Mientras se firman comprobantes con él, o mientras sigue en
+siendo explicables. El emisor no firma hasta que se acepte otro certificado (emitir lanza un
+`ConflictException` `certificate_required` sin crear el comprobante): si reemplazas una firma,
+sube primero la nueva. Mientras se firman comprobantes con él, o mientras sigue en
 `processing`, lanza un `ConflictException` `certificate_in_use`: intenta de nuevo en unos minutos.
 Más en [Eliminar un certificado](https://flashpi.com.ec/docs/certificates/#eliminar-un-certificado).
 
