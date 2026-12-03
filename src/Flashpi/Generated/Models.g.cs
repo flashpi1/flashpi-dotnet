@@ -2479,8 +2479,10 @@ public sealed partial record DocumentTax
     /// <summary>
     /// For <c>vat</c>, the rate: <c>0</c>, <c>5</c>, <c>8</c> (differentiated, tourism), <c>12</c>,
     /// <c>13</c>, <c>14</c>, <c>15</c>, <c>exempt</c> or <c>not_subject</c>; it must be in force on
-    /// the issue date (for credit and debit notes, on the modified document issue date). For
-    /// <c>ice</c>, the ad valorem percentage with up to 2 decimals (for example <c>75</c>).
+    /// the issue date (for credit and debit notes, on the modified document issue date): <c>12</c>
+    /// until 2024-03-31, <c>14</c> from 2016-06-01 to 2017-05-31, <c>5</c> and <c>15</c> from
+    /// 2024-04-01, and <c>13</c> never. For <c>ice</c>, the ad valorem percentage with up to 2
+    /// decimals (for example <c>75</c>).
     /// </summary>
     [JsonPropertyName("rate")]
     public required string Rate { get; init; }
@@ -2806,6 +2808,21 @@ public readonly partial struct ErrorCode : IEquatable<ErrorCode>, IComparable<Er
 
     /// <summary><c>document_too_large</c>.</summary>
     public static ErrorCode DocumentTooLarge { get; } = new("document_too_large");
+
+    /// <summary><c>certificate_required</c>.</summary>
+    public static ErrorCode CertificateRequired { get; } = new("certificate_required");
+
+    /// <summary><c>certificate_expired</c>.</summary>
+    public static ErrorCode CertificateExpired { get; } = new("certificate_expired");
+
+    /// <summary><c>certificate_not_yet_valid</c>.</summary>
+    public static ErrorCode CertificateNotYetValid { get; } = new("certificate_not_yet_valid");
+
+    /// <summary><c>certificate_blocked</c>.</summary>
+    public static ErrorCode CertificateBlocked { get; } = new("certificate_blocked");
+
+    /// <summary><c>certificate_revoked</c>.</summary>
+    public static ErrorCode CertificateRevoked { get; } = new("certificate_revoked");
 
     /// <summary><c>document_not_authorized</c>.</summary>
     public static ErrorCode DocumentNotAuthorized { get; } = new("document_not_authorized");
@@ -3555,6 +3572,9 @@ public readonly partial struct FieldErrorCode : IEquatable<FieldErrorCode>, ICom
     /// <summary><c>final_consumer_not_allowed</c>.</summary>
     public static FieldErrorCode FinalConsumerNotAllowed { get; } = new("final_consumer_not_allowed");
 
+    /// <summary><c>final_consumer_limit_exceeded</c>.</summary>
+    public static FieldErrorCode FinalConsumerLimitExceeded { get; } = new("final_consumer_limit_exceeded");
+
     /// <summary><c>not_in_force</c>.</summary>
     public static FieldErrorCode NotInForce { get; } = new("not_in_force");
 
@@ -3578,6 +3598,18 @@ public readonly partial struct FieldErrorCode : IEquatable<FieldErrorCode>, ICom
 
     /// <summary><c>date_too_late</c>.</summary>
     public static FieldErrorCode DateTooLate { get; } = new("date_too_late");
+
+    /// <summary><c>date_mismatch</c>.</summary>
+    public static FieldErrorCode DateMismatch { get; } = new("date_mismatch");
+
+    /// <summary><c>modified_document_not_authorized</c>.</summary>
+    public static FieldErrorCode ModifiedDocumentNotAuthorized { get; } = new("modified_document_not_authorized");
+
+    /// <summary><c>final_consumer_invoice</c>.</summary>
+    public static FieldErrorCode FinalConsumerInvoice { get; } = new("final_consumer_invoice");
+
+    /// <summary><c>credit_exceeds_invoice</c>.</summary>
+    public static FieldErrorCode CreditExceedsInvoice { get; } = new("credit_exceeds_invoice");
 
     /// <summary><c>discount_exceeds_amount</c>.</summary>
     public static FieldErrorCode DiscountExceedsAmount { get; } = new("discount_exceeds_amount");
@@ -6698,8 +6730,9 @@ public sealed partial record Withholding
 
     /// <summary>
     /// Withholding code: TABLA 20 for <c>vat</c> (for example <c>1</c> = 30%, <c>2</c> = 70%,
-    /// <c>3</c> = 100%) and <c>isd</c>, the Catálogo ATS for <c>income_tax</c> (for example
-    /// <c>312</c>).
+    /// <c>3</c> = 100%) and <c>isd</c>, the SRI Catálogo ATS for <c>income_tax</c> (for example
+    /// <c>312</c>; written without spaces, <c>323M</c> for the catalog's <c>323 M</c>). It must be
+    /// in force on the issue date.
     /// </summary>
     [JsonPropertyName("code")]
     public required string Code { get; init; }
@@ -6709,8 +6742,11 @@ public sealed partial record Withholding
     public required string TaxableBase { get; init; }
 
     /// <summary>
-    /// Percentage. Required for <c>income_tax</c>; for <c>vat</c> and <c>isd</c> Flashpi takes it
-    /// from the code, and a different value is refused.
+    /// Percentage. For <c>vat</c> and <c>isd</c> Flashpi takes it from the code, and a different
+    /// value is refused. For <c>income_tax</c> the Catálogo ATS table in force on the issue date
+    /// decides: a code with one percentage takes it when this is left out and refuses another, a
+    /// code with several percentages or a range needs one of them, and a code the catalog leaves
+    /// open (for example <c>346</c>) takes the percentage sent.
     /// </summary>
     [JsonPropertyName("rate")]
     public string? Rate { get; init; }
