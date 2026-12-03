@@ -10,20 +10,12 @@ internal sealed class Example : ReadmeContext
 {
     public async Task RunAsync()
     {
-        await foreach (var document in flashpi.Documents.ListAsync(new DocumentListParams
+        var export = await flashpi.Exports.CreateAsync(new CreateExport
         {
-            Status = DocumentStatus.Authorized,
+            IssuerId = "<id de tu emisor>",
             IssueDateFrom = "2026-11-01",
-        }))
-        {
-            Console.WriteLine(document.AccessKey);
-        }
-
-        var page = await flashpi.Documents.ListAsync(new DocumentListParams { Limit = 50 });
-        Console.WriteLine(page.Data.Count); // los documentos de esta página
-        if (page.HasNextPage)
-        {
-            var next = await page.GetNextPageAsync();
-        }
+            IssueDateTo = "2026-11-30",
+        });
+        Console.WriteLine(export.Status); // queued; luego processing y al final completed o failed
     }
 }

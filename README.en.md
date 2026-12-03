@@ -5,8 +5,9 @@ Ecuador's SRI, for .NET and C#.
 
 [Español](https://github.com/flashpi1/flashpi-dotnet/blob/main/README.md)
 
-- The 45 operations of the API: the six document types, documents (XML, RIDE PDF, email),
-  issuers with establishments, emission points and .p12 certificates, webhooks and events.
+- The 50 operations of the API: the six document types, documents (XML, RIDE PDF, email), ZIP
+  exports, issuers with establishments, emission points and .p12 certificates, webhooks and
+  events.
 - Async methods (`Task` with a `CancellationToken`) and lists you walk with `await foreach`.
 - Models (`record`s) generated from the API's OpenAPI document, with typed properties: your
   editor knows every field and the compiler asks for the required ones.
@@ -131,6 +132,49 @@ await File.WriteAllBytesAsync($"{invoice.AccessKey}.pdf", pdf);
 await flashpi.Documents.SendEmailAsync(invoice.Id); // emails the RIDE and XML to the buyer again
 ```
 
+## Exports
+
+An export gathers in a ZIP the authorized XML and the RIDE of every authorized document of an
+issuer issued between two dates (Ecuador dates, both included, up to a year), plus an
+`index.csv` with every document of those dates, in any status. It is free: it uses no credits. It
+exports the documents of your key's mode (test or live).
+
+```csharp
+var export = await flashpi.Exports.CreateAsync(new CreateExport
+{
+    IssuerId = "<your issuer id>",
+    IssueDateFrom = "2026-11-01",
+    IssueDateTo = "2026-11-30",
+});
+Console.WriteLine(export.Status); // queued; then processing, and in the end completed or failed
+```
+
+Flashpi builds it in the background. To know when it ends, listen to the `export.completed` and
+`export.failed` webhooks (an `ExportEvent`, whose `Data` is the export), or read it with
+`flashpi.Exports.GetAsync(export.Id)`. An issuer has one export queued or being built per mode at
+a time (`ConflictException` `export_in_progress`), and
+`flashpi.Exports.ListAsync(new ExportListParams { IssuerId = ..., Status = ExportStatus.Completed })`
+lists the exports, newest first.
+
+Once it is `completed`, `GetDownloadLinkAsync` gives you the ZIP's link (`Url`, `ExpiresAt` and
+`Filename`); the SDK does not download the file for you. Download it with your own `HttpClient`,
+**without** the `Authorization` header: the link carries its own signature and goes straight to
+the storage, which refuses a second authentication and must never receive your API key.
+
+```csharp
+var link = await flashpi.Exports.GetDownloadLinkAsync(export.Id);
+using var http = new HttpClient(); // your own: no Authorization, no API key
+await using var zip = await http.GetStreamAsync(link.Url);
+await using var file = File.Create(link.Filename);
+await zip.CopyToAsync(file);
+```
+
+The link works for 5 minutes (a download that started finishes): ask for a new one whenever you
+need it, while the ZIP is kept, 7 days after it was built. Before the export is ready, or if it
+failed, `GetDownloadLinkAsync` throws a `ConflictException` `export_not_ready`; once the ZIP was
+deleted, an `ApiException` 410 `export_expired`. More in
+[Export documents](https://flashpi.com.ec/docs/en/exports/).
+
 ## Lists and pagination
 
 `await foreach` walks every page, fetching each one as you go. `await` gives only the first:
@@ -179,18 +223,19 @@ catch (ApiException error)
 }
 ```
 
-| Class                          | Status | Examples of `Code`                                                                             |
-| ------------------------------ | ------ | ---------------------------------------------------------------------------------------------- |
-| `BadRequestException`          | 400    | `malformed_json`, `invalid_idempotency_key`                                                    |
-| `AuthenticationException`      | 401    | `authentication_required`, `invalid_api_key`                                                   |
-| `ApiException`                 | 402    | `insufficient_credits`                                                                         |
-| `PermissionDeniedException`    | 403    | `key_read_only`, `key_scope_mismatch`, `ip_not_allowed`, `live_key_required`, `credits_frozen` |
-| `NotFoundException`            | 404    | `not_found`                                                                                    |
-| `ConflictException`            | 409    | `sequential_already_used`, `ride_not_available`, `webhook_endpoint_limit_reached`              |
-| `UnprocessableEntityException` | 422    | `validation_failed`, `total_mismatch`                                                          |
-| `RateLimitException`           | 429    | `demo_issuer_quota_exceeded`, `account_email_limit_reached`                                    |
-| `InternalServerException`      | 5xx    | `internal_error`                                                                               |
-| `ApiConnectionException`       | —      | no answer (network); `ApiTimeoutException` when it timed out                                   |
+| Class                          | Status | Examples of `Code`                                                                                      |
+| ------------------------------ | ------ | ------------------------------------------------------------------------------------------------------- |
+| `BadRequestException`          | 400    | `malformed_json`, `invalid_idempotency_key`                                                             |
+| `AuthenticationException`      | 401    | `authentication_required`, `invalid_api_key`                                                            |
+| `ApiException`                 | 402    | `insufficient_credits`                                                                                  |
+| `PermissionDeniedException`    | 403    | `key_read_only`, `key_scope_mismatch`, `ip_not_allowed`, `live_key_required`, `credits_frozen`          |
+| `NotFoundException`            | 404    | `not_found`                                                                                             |
+| `ConflictException`            | 409    | `sequential_already_used`, `ride_not_available`, `webhook_endpoint_limit_reached`, `export_in_progress` |
+| `ApiException`                 | 410    | `export_expired`                                                                                        |
+| `UnprocessableEntityException` | 422    | `validation_failed`, `total_mismatch`                                                                   |
+| `RateLimitException`           | 429    | `demo_issuer_quota_exceeded`, `account_email_limit_reached`                                             |
+| `InternalServerException`      | 5xx    | `internal_error`                                                                                        |
+| `ApiConnectionException`       | —      | no answer (network); `ApiTimeoutException` when it timed out                                            |
 
 All of them extend `FlashpiException`. Some errors carry extra data in `error.Problem`, such as
 `DocumentId`, `Limit`, `ResetsAt` or `RideStatus`. For messages in Spanish:
@@ -248,8 +293,8 @@ reviews a payment; contact soporte@flashpi.com.ec) are not retried either.
 Verify every webhook with the body **exactly as received** (not parsed) and the endpoint's
 `whsec_` secret. `Webhooks.Unwrap` needs no API key and does no I/O, and returns the event as its
 type: `WebhookEndpointVerificationEvent` (the endpoint's activation), `DocumentEvent`,
-`CertificateEvent`, `AccountEvent`, `EventThin` (endpoints in `thin` mode) or `UnknownEvent` (a
-type this version of the SDK does not know yet).
+`CertificateEvent`, `AccountEvent`, `ExportEvent`, `EventThin` (endpoints in `thin` mode) or
+`UnknownEvent` (a type this version of the SDK does not know yet).
 
 With ASP.NET Core (minimal API):
 
@@ -284,6 +329,9 @@ app.MapPost("/webhooks/flashpi", async (HttpRequest request) =>
             break;
         case DocumentEvent rejected when rejected.Type == EventType.InvoiceRejected:
             Console.WriteLine($"Rejected {rejected.Data.SriMessages.Count}");
+            break;
+        case ExportEvent export when export.Type == EventType.ExportCompleted:
+            Console.WriteLine($"Export ready {export.Data.Id}"); // ask for its link with GetDownloadLinkAsync
             break;
     }
     return Results.NoContent();
@@ -396,6 +444,15 @@ To **renew an issuer's signature** for test and live mode at once, repeat the sa
 new .p12: Flashpi recognizes the RUC (`ExistingIssuer`) and `CompleteAsync()` without data adds
 the certificate. `flashpi.Issuers.Certificates.UploadAsync(issuerId, upload)`, instead, uploads a
 certificate for the mode of the key you use only (test or live).
+
+To **delete a certificate** Flashpi must no longer keep (a signature you replaced or one you
+uploaded by mistake), call `flashpi.Issuers.Certificates.DeleteAsync(issuerId, certificateId)`.
+Flashpi erases the .p12 and its password at once and returns the certificate with `Status`
+`deleted` and `DeletedAt`; its public data stays, so the documents it signed stay explainable.
+The issuer does not sign until another certificate is accepted: when you replace a signature,
+upload the new one first. While documents are being signed with it, or while it is still
+`processing`, it throws a `ConflictException` `certificate_in_use`: try again in a few minutes.
+More in [Delete a certificate](https://flashpi.com.ec/docs/en/certificates/#delete-a-certificate).
 
 An accepted certificate may carry warnings in `Warnings` (empty when there are none):
 `ruc_mismatch` is a test certificate that is not for the issuer's RUC, which signs test documents

@@ -3,20 +3,36 @@
 // the README, then run `dotnet run --project tools/Flashpi.Tools -- readme generate`.
 #nullable enable
 using Flashpi;
+using Flashpi.Models;
+using Microsoft.AspNetCore.Mvc;
 using Flashpi.Examples;
 
 namespace Flashpi.Examples.Readme.En11;
 
-internal sealed class Example : ReadmeContext
+[ApiController]
+[Route("webhooks/flashpi")]
+public sealed class FlashpiWebhookController : ControllerBase
 {
-    public async Task RunAsync()
+    [HttpPost]
+    public async Task<IActionResult> Receive()
     {
-        using var flashpi = new FlashpiClient(new FlashpiClientOptions
+        using var reader = new StreamReader(Request.Body);
+        var payload = await reader.ReadToEndAsync();
+        try
         {
-            ApiKey = Environment.GetEnvironmentVariable("FLASHPI_API_KEY"), // the default anyway
-            Language = Language.Spanish, // language of the messages: English (default) or Spanish
-            Timeout = TimeSpan.FromSeconds(60), // per attempt (with WaitForAuthorization, at least the wait + 15 s)
-            MaxRetries = 2, // 0 turns retries off
-        });
+            var webhook = Webhooks.Unwrap(payload, Request.Headers, Environment.GetEnvironmentVariable("FLASHPI_WEBHOOK_SECRET")!);
+            if (webhook is WebhookEndpointVerificationEvent verification)
+            {
+                return Ok(new { challenge = verification.Data.Challenge });
+            }
+            HandleEvent(webhook); // your code, like the branches of the example above
+            return NoContent();
+        }
+        catch (WebhookVerificationException)
+        {
+            return BadRequest();
+        }
     }
+
+    private static void HandleEvent(WebhookEvent webhook) => Console.WriteLine(webhook.Type);
 }
