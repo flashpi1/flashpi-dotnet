@@ -6,7 +6,7 @@ using Flashpi.Models;
 
 namespace Flashpi.Resources;
 
-/// <summary>Events: what happened to documents, certificates and email sending, newest first.</summary>
+/// <summary>Events: what happened to documents, certificates, email sending and exports, newest first.</summary>
 public sealed class Events
 {
     private readonly Engine _engine;

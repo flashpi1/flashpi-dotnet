@@ -90,6 +90,30 @@ public sealed class ErrorsTests
     }
 
     [Fact]
+    public async Task Recognizes_the_codes_of_the_contract_of_2026_12_02()
+    {
+        var api = new FakeApi(
+            Reply.Problem(409, "certificate_in_use"),
+            Reply.Problem(409, "export_in_progress"),
+            Reply.Problem(409, "export_not_ready"),
+            Reply.Problem(410, "export_expired"));
+        using var test = new Harness(api);
+        var inUse = await Assert.ThrowsAsync<ConflictException>(() => test.Client.Issuers.Certificates.DeleteAsync(Samples.Id, Samples.OtherId));
+        Assert.Equal(ErrorCode.CertificateInUse, inUse.Code);
+        var inProgress = await Assert.ThrowsAsync<ConflictException>(() => test.Client.Exports.CreateAsync(
+            new CreateExport { IssuerId = Samples.Id, IssueDateFrom = "2026-11-01", IssueDateTo = "2026-11-30" }));
+        Assert.Equal(ErrorCode.ExportInProgress, inProgress.Code);
+        var notReady = await Assert.ThrowsAsync<ConflictException>(() => test.Client.Exports.GetDownloadLinkAsync(Samples.Id));
+        Assert.Equal(ErrorCode.ExportNotReady, notReady.Code);
+        var expired = await Assert.ThrowsAsync<ApiException>(() => test.Client.Exports.GetDownloadLinkAsync(Samples.Id));
+        Assert.Equal(ErrorCode.ExportExpired, expired.Code);
+        Assert.Equal(
+            new[] { "certificate_in_use", "export_in_progress", "export_not_ready", "export_expired" },
+            new[] { ErrorCode.CertificateInUse, ErrorCode.ExportInProgress, ErrorCode.ExportNotReady, ErrorCode.ExportExpired }.Select(code => code.Value));
+        Assert.Equal(4, api.Requests.Count);
+    }
+
+    [Fact]
     public async Task Keeps_an_unknown_code()
     {
         var api = new FakeApi(Reply.Problem(409, "brand_new_code"));

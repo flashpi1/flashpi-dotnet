@@ -8,6 +8,7 @@ internal abstract class ReadmeContext
     protected readonly Document invoice = null!;
     protected readonly CreateInvoice body = null!;
     protected readonly string documentId = "";
+    protected readonly Export export = null!;
     protected readonly Order order = new("42");
     protected readonly string[] args = [];
 

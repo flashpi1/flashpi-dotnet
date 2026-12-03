@@ -14,9 +14,18 @@ internal sealed class Example : ReadmeContext
         {
             await flashpi.Invoices.CreateAsync(body);
         }
-        catch (FlashpiException error) when (error.IdempotencyKey is not null)
+        catch (UnprocessableEntityException error)
         {
-            SaveForRetry(body, error.IdempotencyKey); // tu cola de reintentos
+            Console.WriteLine(error.Code); // validation_failed, total_mismatch, ...
+            foreach (var field in error.Errors)
+            {
+                Console.WriteLine($"{field.Field}: {field.Message}");
+            }
+            throw;
+        }
+        catch (ApiException error)
+        {
+            Console.WriteLine($"{error.StatusCode} {error.Code} {error.RequestId}"); // comparte RequestId con soporte
             throw;
         }
     }

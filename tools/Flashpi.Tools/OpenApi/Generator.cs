@@ -52,6 +52,7 @@ internal sealed partial class Generator
         ["DocumentEvent.type"] = "EventType",
         ["CertificateEvent.type"] = "EventType",
         ["AccountEvent.type"] = "EventType",
+        ["ExportEvent.type"] = "EventType",
         ["EventThin.type"] = "EventType",
         ["WebhookEndpointVerificationEvent.type"] = "EventType",
         ["WebhookDelivery.eventType"] = "EventType",
@@ -67,6 +68,8 @@ internal sealed partial class Generator
         ["Document.type"] = "DocumentType",
         ["WaybillSupportingDocument.type"] = "DocumentType",
         ["documentsList?type"] = "DocumentType",
+        ["Export.status"] = "ExportStatus",
+        ["exportsList?status"] = "ExportStatus",
         ["IssuerTaxProfile.rimpeRegime"] = "RimpeRegime",
         ["IssuerTaxProfileInput.rimpeRegime"] = "RimpeRegime",
         ["IssuerTaxProfilePatch.rimpeRegime"] = "RimpeRegime",
@@ -118,6 +121,7 @@ internal sealed partial class Generator
         ["webhookEndpointsList"] = "WebhookEndpointListParams",
         ["webhookEndpointsDeliveriesList"] = "WebhookDeliveryListParams",
         ["eventsList"] = "EventListParams",
+        ["exportsList"] = "ExportListParams",
     };
 
     /// <summary>Members that hold a secret: the record's <c>ToString()</c> hides them.</summary>

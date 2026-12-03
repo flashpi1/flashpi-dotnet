@@ -81,6 +81,7 @@ public sealed class ModelsTests
             Ruc = null,
             Revocation = null,
             Rejection = null,
+            DeletedAt = null,
             CreatedAt = new DateTimeOffset(2026, 11, 24, 12, 0, 0, TimeSpan.Zero),
             UpdatedAt = new DateTimeOffset(2026, 11, 24, 12, 0, 0, TimeSpan.Zero),
         };
@@ -222,6 +223,30 @@ public sealed class ModelsTests
     }
 
     [Fact]
+    public void Reads_a_deleted_certificate_and_requires_its_deletion_date_as_the_contract_does()
+    {
+        var json = """
+            {"id":"c1","status":"deleted","usable":false,"serialNumber":"4f2a9c01","warnings":[],
+             "deletedAt":"2026-12-02T15:04:05.000Z","createdAt":"2026-11-01T12:00:00.000Z"}
+            """;
+        var certificate = JsonSerializer.Deserialize(json, Json.TypeInfo<Certificate>())!;
+        Assert.Equal(CertificateStatus.Deleted, certificate.Status);
+        Assert.Equal("deleted", certificate.Status.Value);
+        Assert.False(certificate.Usable);
+        // Its public data stays.
+        Assert.Equal("4f2a9c01", certificate.SerialNumber);
+        Assert.Equal(new DateTimeOffset(2026, 12, 2, 15, 4, 5, TimeSpan.Zero), certificate.DeletedAt);
+        // Null until it is deleted, and as an answer that lacks it reads.
+        Assert.Null(JsonSerializer.Deserialize("{\"id\":\"c1\",\"status\":\"accepted\",\"deletedAt\":null}", Json.TypeInfo<Certificate>())!.DeletedAt);
+        Assert.Null(JsonSerializer.Deserialize("{\"id\":\"c1\"}", Json.TypeInfo<Certificate>())!.DeletedAt);
+        // Required, as the members of 2026-12-01 are (it is nullable, not a list).
+        Assert.Contains(
+            typeof(Certificate).GetProperty(nameof(Certificate.DeletedAt))!.CustomAttributes,
+            attribute => attribute.AttributeType.Name == "RequiredMemberAttribute");
+        Assert.Contains("\"deletedAt\":\"2026-12-02T15:04:05+00:00\"", JsonSerializer.Serialize(certificate, Json.TypeInfo<Certificate>()));
+    }
+
+    [Fact]
     public void Keeps_enum_values_this_version_does_not_know()
     {
         var document = JsonSerializer.Deserialize("{\"id\":\"d1\",\"status\":\"archived\"}", Json.TypeInfo<Document>())!;
@@ -333,6 +358,22 @@ public sealed class ModelsTests
         Assert.Throws<JsonException>(() => JsonSerializer.Deserialize("\"x\"", Json.TypeInfo<WebhookEvent>()));
         var unknown = JsonSerializer.Deserialize("{\"id\":\"e3\",\"type\":\"x.y\",\"environment\":\"test\",\"createdAt\":\"2026-11-13T12:00:00Z\",\"data\":1}", Json.TypeInfo<Event>());
         Assert.Contains("\"data\":1", JsonSerializer.Serialize(unknown!, Json.TypeInfo<Event>()));
+    }
+
+    [Fact]
+    public void Subscribes_an_endpoint_to_the_event_types_of_2026_12_02()
+    {
+        var body = new CreateWebhookEndpoint
+        {
+            Url = "https://example.com/hook",
+            EnabledEvents = [EventType.CertificateDeleted, EventType.ExportCompleted, EventType.ExportFailed],
+        };
+        Assert.Contains(
+            "\"enabledEvents\":[\"certificate.deleted\",\"export.completed\",\"export.failed\"]",
+            Encoding.UTF8.GetString(Json.Serialize(body)));
+        var endpoint = JsonSerializer.Deserialize(
+            "{\"id\":\"w1\",\"enabledEvents\":[\"export.completed\",\"export.failed\",\"certificate.deleted\"]}", Json.TypeInfo<WebhookEndpoint>())!;
+        Assert.Equal(new[] { EventType.ExportCompleted, EventType.ExportFailed, EventType.CertificateDeleted }, endpoint.EnabledEvents);
     }
 
     [Fact]

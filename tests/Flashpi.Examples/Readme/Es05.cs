@@ -10,23 +10,10 @@ internal sealed class Example : ReadmeContext
 {
     public async Task RunAsync()
     {
-        try
-        {
-            await flashpi.Invoices.CreateAsync(body);
-        }
-        catch (UnprocessableEntityException error)
-        {
-            Console.WriteLine(error.Code); // validation_failed, total_mismatch, ...
-            foreach (var field in error.Errors)
-            {
-                Console.WriteLine($"{field.Field}: {field.Message}");
-            }
-            throw;
-        }
-        catch (ApiException error)
-        {
-            Console.WriteLine($"{error.StatusCode} {error.Code} {error.RequestId}"); // comparte RequestId con soporte
-            throw;
-        }
+        var link = await flashpi.Exports.GetDownloadLinkAsync(export.Id);
+        using var http = new HttpClient(); // uno propio: sin Authorization ni tu clave
+        await using var zip = await http.GetStreamAsync(link.Url);
+        await using var file = File.Create(link.Filename);
+        await zip.CopyToAsync(file);
     }
 }

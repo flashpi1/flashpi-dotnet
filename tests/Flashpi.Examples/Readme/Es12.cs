@@ -10,11 +10,46 @@ internal sealed class Example : ReadmeContext
 {
     public async Task RunAsync()
     {
-        var document = await flashpi.Documents.GetAsync(documentId, new RequestOptions
+        var onboarding = await flashpi.IssuerOnboardings.CreateAsync(
+            new CertificateUpload(File.ReadAllBytes("firma.p12"), Environment.GetEnvironmentVariable("P12_PASSWORD")!));
+        while (onboarding.Status == IssuerOnboardingStatus.Verifying)
         {
-            Timeout = TimeSpan.FromSeconds(10),
-            Language = Language.Spanish,
-            CorrelationId = "pedido-42",
-        });
+            await Task.Delay(TimeSpan.FromSeconds(2));
+            onboarding = await flashpi.IssuerOnboardings.GetAsync(onboarding.Id);
+        }
+        if (onboarding.Status != IssuerOnboardingStatus.Ready)
+        {
+            throw new InvalidOperationException(onboarding.Rejection?.Message ?? onboarding.Status.Value);
+        }
+
+        CompletedIssuerOnboarding completed;
+        if (onboarding.ExistingIssuer is not null)
+        {
+            // Ya tienes ese RUC: el certificado se agrega a ese emisor (una renovación).
+            completed = await flashpi.IssuerOnboardings.CompleteAsync(onboarding.Id);
+        }
+        else
+        {
+            // Un RUC nuevo: tú confirmas los datos del emisor, partiendo del prefill.
+            var prefill = onboarding.Prefill;
+            var regime = prefill?.TaxProfile.RimpeRegime?.Value;
+            completed = await flashpi.IssuerOnboardings.CompleteAsync(onboarding.Id, new CompleteIssuerOnboarding
+            {
+                LegalName = prefill?.LegalName ?? "MI EMPRESA S.A.",
+                HeadOfficeAddress = prefill?.HeadOfficeAddress ?? "Av. Amazonas N24-100, Quito",
+                TaxProfile = new IssuerTaxProfileInput
+                {
+                    KeepsAccounting = prefill?.TaxProfile.KeepsAccounting ?? false,
+                    RimpeRegime = regime is "entrepreneur" or "popular_business" ? new RimpeRegime(regime) : default(RimpeRegime?),
+                    // Si es contribuyente especial o agente de retención, agrega sus resoluciones.
+                },
+                // Si onboarding.RucNeedsConfirmation es true, envía también Ruc.
+            });
+        }
+
+        await foreach (var establishment in flashpi.Issuers.Establishments.ListAsync(completed.Issuer.Id))
+        {
+            Console.WriteLine(establishment.Code);
+        }
     }
 }

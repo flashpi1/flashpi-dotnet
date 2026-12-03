@@ -164,8 +164,10 @@ internal sealed class Engine
                 {
                     return await RecoverDocumentAsync(call, documentId, cancellationToken).ConfigureAwait(false);
                 }
-                // A DELETE retried after a lost answer finds the resource already gone.
-                if (spec.Method == HttpMethod.Delete && api.StatusCode == 404)
+                // A DELETE retried after a lost answer finds the resource already gone. One that
+                // answers the resource (a certificate, which stays once deleted) answers it again
+                // instead, so its 404 is a real one.
+                if (spec.Method == HttpMethod.Delete && spec.Response == ResponseKind.None && api.StatusCode == 404)
                 {
                     return Deleted(api, call.IdempotencyKey);
                 }

@@ -45,6 +45,7 @@ public sealed class OperationsTests
         ["certificatesUpload"] = client => client.Issuers.Certificates.UploadAsync(Id1, new CertificateUpload(P12, "x")),
         ["certificatesList"] = async client => await client.Issuers.Certificates.ListAsync(Id1, new CertificateListParams { Limit = 1, Cursor = "c" }),
         ["certificatesGet"] = client => client.Issuers.Certificates.GetAsync(Id1, Id2),
+        ["certificatesDelete"] = client => client.Issuers.Certificates.DeleteAsync(Id1, Id2),
         ["issuerOnboardingsCreate"] = client => client.IssuerOnboardings.CreateAsync(new CertificateUpload(P12, "x")),
         ["issuerOnboardingsGet"] = client => client.IssuerOnboardings.GetAsync(Id1),
         ["issuerOnboardingsComplete"] = client => client.IssuerOnboardings.CompleteAsync(Id1),
@@ -98,6 +99,16 @@ public sealed class OperationsTests
             CertificateId = "c",
         }),
         ["eventsGet"] = client => client.Events.GetAsync(Id1),
+        ["exportsCreate"] = client => client.Exports.CreateAsync(new CreateExport { IssuerId = "i", IssueDateFrom = "2026-11-01", IssueDateTo = "2026-11-30" }),
+        ["exportsList"] = async client => await client.Exports.ListAsync(new ExportListParams
+        {
+            Limit = 1,
+            Cursor = "c",
+            IssuerId = "i",
+            Status = ExportStatus.Completed,
+        }),
+        ["exportsGet"] = client => client.Exports.GetAsync(Id1),
+        ["exportsDownload"] = client => client.Exports.GetDownloadLinkAsync(Id1),
     };
 
     private sealed record Operation(
@@ -117,7 +128,7 @@ public sealed class OperationsTests
     [Fact]
     public void Maps_every_operation_of_the_contract_and_no_other()
     {
-        Assert.Equal(45, Contract.Count);
+        Assert.Equal(50, Contract.Count);
         Assert.Equal(Contract.Keys.OrderBy(id => id, StringComparer.Ordinal), Operations.Keys.OrderBy(id => id, StringComparer.Ordinal));
     }
 
@@ -182,7 +193,7 @@ public sealed class OperationsTests
             }
         }
         // The six document issuers share DocumentIssuer<TBody>.
-        Assert.Equal(45 - 5, methods);
+        Assert.Equal(50 - 5, methods);
     }
 
     private static T Empty<T>() => JsonSerializer.Deserialize("{}", Json.TypeInfo<T>())!;

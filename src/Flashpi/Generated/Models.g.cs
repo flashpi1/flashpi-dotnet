@@ -286,7 +286,8 @@ public readonly partial struct ApiStatusKind : IEquatable<ApiStatusKind>, ICompa
 /// <summary>
 /// An issuer's .p12 signing certificate. Flashpi checks the upload asynchronously
 /// (<c>processing</c>, then <c>accepted</c> or <c>rejected</c>); the file and its password are
-/// never returned.
+/// never returned. A deleted certificate (<c>deleted</c>) keeps its public data, so the documents
+/// it signed stay explainable, and never signs again.
 /// </summary>
 [GeneratedCode("Flashpi.Tools", "1.0")]
 public sealed partial record Certificate
@@ -313,7 +314,10 @@ public sealed partial record Certificate
     [JsonPropertyName("allModes")]
     public required bool AllModes { get; init; }
 
-    /// <summary>The <c>status</c> member.</summary>
+    /// <summary>
+    /// <c>deleted</c>: deleted by the customer. Its .p12 and password are gone; the certificate
+    /// never signs again and its revocation is not checked anymore.
+    /// </summary>
     [JsonPropertyName("status")]
     public required CertificateStatus Status { get; init; }
 
@@ -378,6 +382,10 @@ public sealed partial record Certificate
         init => _warnings = value;
     }
 
+    /// <summary>When it was deleted (status <c>deleted</c>); null otherwise.</summary>
+    [JsonPropertyName("deletedAt")]
+    public required DateTimeOffset? DeletedAt { get; init; }
+
     /// <summary>The <c>createdAt</c> member.</summary>
     [JsonPropertyName("createdAt")]
     public required DateTimeOffset CreatedAt { get; init; }
@@ -397,7 +405,8 @@ public sealed partial record CertificateEvent : Event
     /// <summary>
     /// An issuer's .p12 signing certificate. Flashpi checks the upload asynchronously
     /// (<c>processing</c>, then <c>accepted</c> or <c>rejected</c>); the file and its password are
-    /// never returned.
+    /// never returned. A deleted certificate (<c>deleted</c>) keeps its public data, so the
+    /// documents it signed stay explainable, and never signs again.
     /// </summary>
     [JsonPropertyName("data")]
     public required Certificate Data { get; init; }
@@ -597,8 +606,9 @@ public readonly partial struct CertificateRevocationStatus : IEquatable<Certific
 }
 
 /// <summary>
-/// The <c>CertificateStatus</c> values of the API. Values this version of the SDK does not know yet
-/// are kept as they are: compare with the static members, or read <c>Value</c>.
+/// <c>deleted</c>: deleted by the customer. Its .p12 and password are gone; the certificate never
+/// signs again and its revocation is not checked anymore. Values this version of the SDK does not
+/// know yet are kept as they are: compare with the static members, or read <c>Value</c>.
 /// </summary>
 [GeneratedCode("Flashpi.Tools", "1.0")]
 [JsonConverter(typeof(CertificateStatus.Converter))]
@@ -619,6 +629,9 @@ public readonly partial struct CertificateStatus : IEquatable<CertificateStatus>
 
     /// <summary><c>rejected</c>.</summary>
     public static CertificateStatus Rejected { get; } = new("rejected");
+
+    /// <summary><c>deleted</c>.</summary>
+    public static CertificateStatus Deleted { get; } = new("deleted");
 
     /// <summary>The value as the API writes it (empty for the default value).</summary>
     public string Value => _value ?? string.Empty;
@@ -804,7 +817,8 @@ public sealed partial record CompletedIssuerOnboarding
     /// <summary>
     /// An issuer's .p12 signing certificate. Flashpi checks the upload asynchronously
     /// (<c>processing</c>, then <c>accepted</c> or <c>rejected</c>); the file and its password are
-    /// never returned.
+    /// never returned. A deleted certificate (<c>deleted</c>) keeps its public data, so the
+    /// documents it signed stay explainable, and never signs again.
     /// </summary>
     [JsonPropertyName("certificate")]
     public required Certificate Certificate { get; init; }
@@ -976,6 +990,28 @@ public sealed partial record CreateEstablishment
     /// <summary>Address of the establishment (dirección del establecimiento).</summary>
     [JsonPropertyName("address")]
     public required string Address { get; init; }
+}
+
+/// <summary>
+/// Exports one issuer's documents of the API key's mode issued between two dates: a ZIP with the
+/// authorized XML and the RIDE (PDF) of each authorized document and an index CSV. Issue dates are
+/// calendar dates in Ecuador (UTC-5), both inclusive: at most one year (<c>2025-01-01</c> to
+/// <c>2025-12-31</c>), <c>issueDateFrom</c> on or before <c>issueDateTo</c>, and none after today.
+/// </summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+public sealed partial record CreateExport
+{
+    /// <summary>The issuer whose documents are exported. Format: uuid.</summary>
+    [JsonPropertyName("issuerId")]
+    public required string IssuerId { get; init; }
+
+    /// <summary>First issue date (inclusive). Format: date.</summary>
+    [JsonPropertyName("issueDateFrom")]
+    public required string IssueDateFrom { get; init; }
+
+    /// <summary>Last issue date (inclusive). Format: date.</summary>
+    [JsonPropertyName("issueDateTo")]
+    public required string IssueDateTo { get; init; }
 }
 
 /// <summary>
@@ -2741,6 +2777,9 @@ public readonly partial struct ErrorCode : IEquatable<ErrorCode>, IComparable<Er
     /// <summary><c>resource_in_use</c>.</summary>
     public static ErrorCode ResourceInUse { get; } = new("resource_in_use");
 
+    /// <summary><c>certificate_in_use</c>.</summary>
+    public static ErrorCode CertificateInUse { get; } = new("certificate_in_use");
+
     /// <summary><c>issuer_onboarding_not_ready</c>.</summary>
     public static ErrorCode IssuerOnboardingNotReady { get; } = new("issuer_onboarding_not_ready");
 
@@ -2794,6 +2833,15 @@ public readonly partial struct ErrorCode : IEquatable<ErrorCode>, IComparable<Er
 
     /// <summary><c>platform_email_limit_reached</c>.</summary>
     public static ErrorCode PlatformEmailLimitReached { get; } = new("platform_email_limit_reached");
+
+    /// <summary><c>export_in_progress</c>.</summary>
+    public static ErrorCode ExportInProgress { get; } = new("export_in_progress");
+
+    /// <summary><c>export_not_ready</c>.</summary>
+    public static ErrorCode ExportNotReady { get; } = new("export_not_ready");
+
+    /// <summary><c>export_expired</c>.</summary>
+    public static ErrorCode ExportExpired { get; } = new("export_expired");
 
     /// <summary><c>webhook_endpoint_disabled</c>.</summary>
     public static ErrorCode WebhookEndpointDisabled { get; } = new("webhook_endpoint_disabled");
@@ -2958,8 +3006,9 @@ internal sealed class EventJsonConverter : JsonConverter<Event>
         return discriminator switch
         {
             "invoice.authorized" or "invoice.rejected" or "purchase_settlement.authorized" or "purchase_settlement.rejected" or "credit_note.authorized" or "credit_note.rejected" or "debit_note.authorized" or "debit_note.rejected" or "waybill.authorized" or "waybill.rejected" or "withholding.authorized" or "withholding.rejected" or "document.ride.generated" or "document.ride.failed" or "document.email.sent" or "document.email.delivered" or "document.email.bounced" or "document.email.complained" or "document.email.failed" => Read<DocumentEvent>(element, options),
-            "certificate.verified" or "certificate.pending" or "certificate.blocked" or "certificate.revoked" or "certificate.reactivated" => Read<CertificateEvent>(element, options),
+            "certificate.verified" or "certificate.pending" or "certificate.blocked" or "certificate.revoked" or "certificate.reactivated" or "certificate.deleted" => Read<CertificateEvent>(element, options),
             "account.email_paused" or "account.email_resumed" => Read<AccountEvent>(element, options),
+            "export.completed" or "export.failed" => Read<ExportEvent>(element, options),
             _ => Read<UnknownEvent>(element, options),
         };
     }
@@ -2976,6 +3025,9 @@ internal sealed class EventJsonConverter : JsonConverter<Event>
                 break;
             case AccountEvent item:
                 JsonSerializer.Serialize(writer, item, (System.Text.Json.Serialization.Metadata.JsonTypeInfo<AccountEvent>)options.GetTypeInfo(typeof(AccountEvent)));
+                break;
+            case ExportEvent item:
+                JsonSerializer.Serialize(writer, item, (System.Text.Json.Serialization.Metadata.JsonTypeInfo<ExportEvent>)options.GetTypeInfo(typeof(ExportEvent)));
                 break;
             case UnknownEvent item:
                 JsonSerializer.Serialize(writer, item, (System.Text.Json.Serialization.Metadata.JsonTypeInfo<UnknownEvent>)options.GetTypeInfo(typeof(UnknownEvent)));
@@ -3080,6 +3132,9 @@ public readonly partial struct EventType : IEquatable<EventType>, IComparable<Ev
     /// <summary><c>certificate.reactivated</c>.</summary>
     public static EventType CertificateReactivated { get; } = new("certificate.reactivated");
 
+    /// <summary><c>certificate.deleted</c>.</summary>
+    public static EventType CertificateDeleted { get; } = new("certificate.deleted");
+
     /// <summary><c>invoice.authorized</c>.</summary>
     public static EventType InvoiceAuthorized { get; } = new("invoice.authorized");
 
@@ -3137,6 +3192,12 @@ public readonly partial struct EventType : IEquatable<EventType>, IComparable<Ev
     /// <summary><c>document.email.failed</c>.</summary>
     public static EventType DocumentEmailFailed { get; } = new("document.email.failed");
 
+    /// <summary><c>export.completed</c>.</summary>
+    public static EventType ExportCompleted { get; } = new("export.completed");
+
+    /// <summary><c>export.failed</c>.</summary>
+    public static EventType ExportFailed { get; } = new("export.failed");
+
     /// <summary><c>*</c>.</summary>
     public static EventType All { get; } = new("*");
 
@@ -3176,6 +3237,240 @@ public readonly partial struct EventType : IEquatable<EventType>, IComparable<Ev
     internal sealed class Converter : ExtensibleEnumConverter<EventType>
     {
         protected override EventType Create(string value) => new(value);
+    }
+}
+
+/// <summary>
+/// A bulk export of one issuer's documents of one mode, by issue date. Flashpi builds it in the
+/// background (<c>queued</c>, then <c>processing</c>); once <c>completed</c>, GET
+/// /v1/exports/{id}/download gives a short-lived link to its ZIP for 7 days, after which it is
+/// <c>expired</c>. The <c>export.completed</c> and <c>export.failed</c> events report the outcome.
+/// </summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+public sealed partial record Export
+{
+    /// <summary>Format: uuid.</summary>
+    [JsonPropertyName("id")]
+    public required string Id { get; init; }
+
+    /// <summary>Format: uuid.</summary>
+    [JsonPropertyName("issuerId")]
+    public required string IssuerId { get; init; }
+
+    /// <summary>Mode of the documents.</summary>
+    [JsonPropertyName("environment")]
+    public required FlashpiEnvironment Environment { get; init; }
+
+    /// <summary>
+    /// <c>queued</c> (waiting to be built), <c>processing</c> (being built; see
+    /// <c>processedCount</c>), <c>completed</c> (the ZIP is ready until <c>expiresAt</c>),
+    /// <c>failed</c> (see <c>failureCode</c>; create another export) or <c>expired</c> (the ZIP was
+    /// deleted 7 days after it was built).
+    /// </summary>
+    [JsonPropertyName("status")]
+    public required ExportStatus Status { get; init; }
+
+    /// <summary>Format: date.</summary>
+    [JsonPropertyName("issueDateFrom")]
+    public required string IssueDateFrom { get; init; }
+
+    /// <summary>Format: date.</summary>
+    [JsonPropertyName("issueDateTo")]
+    public required string IssueDateTo { get; init; }
+
+    /// <summary>
+    /// Documents of the issuer, mode and dates in any status (the rows of index.csv); null until
+    /// the build starts.
+    /// </summary>
+    [JsonPropertyName("documentCount")]
+    public required int? DocumentCount { get; init; }
+
+    /// <summary>
+    /// Documents the build went through so far (progress while <c>processing</c>).
+    /// </summary>
+    [JsonPropertyName("processedCount")]
+    public required int ProcessedCount { get; init; }
+
+    /// <summary>Authorized XML files in the ZIP; null until completed.</summary>
+    [JsonPropertyName("xmlCount")]
+    public required int? XmlCount { get; init; }
+
+    /// <summary>
+    /// RIDE PDFs in the ZIP; null until completed. A document whose RIDE is missing has its XML
+    /// only, and index.csv says why.
+    /// </summary>
+    [JsonPropertyName("pdfCount")]
+    public required int? PdfCount { get; init; }
+
+    /// <summary>Size of the ZIP in bytes; null until completed. Format: int64.</summary>
+    [JsonPropertyName("sizeBytes")]
+    public required long? SizeBytes { get; init; }
+
+    /// <summary>
+    /// Why it <c>failed</c>: <c>build_failed</c> (the ZIP could not be built after 3 attempts);
+    /// null otherwise.
+    /// </summary>
+    [JsonPropertyName("failureCode")]
+    public required string? FailureCode { get; init; }
+
+    /// <summary>The <c>createdAt</c> member.</summary>
+    [JsonPropertyName("createdAt")]
+    public required DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>When the current (or last) build started.</summary>
+    [JsonPropertyName("startedAt")]
+    public required DateTimeOffset? StartedAt { get; init; }
+
+    /// <summary>The <c>completedAt</c> member.</summary>
+    [JsonPropertyName("completedAt")]
+    public required DateTimeOffset? CompletedAt { get; init; }
+
+    /// <summary>Until when the ZIP can be downloaded (7 days); null until completed.</summary>
+    [JsonPropertyName("expiresAt")]
+    public required DateTimeOffset? ExpiresAt { get; init; }
+}
+
+/// <summary>
+/// A link to download the ZIP of a completed export, straight from storage. It works for 5 minutes
+/// (a download that started finishes); ask for a new one whenever you need it. Send no
+/// Authorization header with it.
+/// </summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+public sealed partial record ExportDownload
+{
+    /// <summary>Format: uri.</summary>
+    [JsonPropertyName("url")]
+    public required string Url { get; init; }
+
+    /// <summary>When the link stops working.</summary>
+    [JsonPropertyName("expiresAt")]
+    public required DateTimeOffset ExpiresAt { get; init; }
+
+    /// <summary>The name the ZIP downloads as.</summary>
+    [JsonPropertyName("filename")]
+    public required string Filename { get; init; }
+}
+
+/// <summary>
+/// An event about a bulk export of an issuer's documents: <c>data</c> is the Export as the API
+/// returned it when the event happened (texts in English).
+/// </summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+public sealed partial record ExportEvent : Event
+{
+    /// <summary>
+    /// A bulk export of one issuer's documents of one mode, by issue date. Flashpi builds it in the
+    /// background (<c>queued</c>, then <c>processing</c>); once <c>completed</c>, GET
+    /// /v1/exports/{id}/download gives a short-lived link to its ZIP for 7 days, after which it is
+    /// <c>expired</c>. The <c>export.completed</c> and <c>export.failed</c> events report the
+    /// outcome.
+    /// </summary>
+    [JsonPropertyName("data")]
+    public required Export Data { get; init; }
+}
+
+/// <summary>A page of exports, newest first.</summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+public sealed partial record ExportList : IListBody<Export>
+{
+    /// <summary>The <c>data</c> member.</summary>
+    [JsonPropertyName("data")]
+    public required IReadOnlyList<Export> Data { get; init; }
+
+    /// <summary>Position of a page in a list.</summary>
+    [JsonPropertyName("pagination")]
+    public required Pagination Pagination { get; init; }
+}
+
+/// <summary>The query of <c>exportsList</c> (GET /v1/exports).</summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+public sealed partial record ExportListParams
+{
+    /// <summary>Maximum number of items to return. Default: <c>20</c>.</summary>
+    [JsonPropertyName("limit")]
+    public int? Limit { get; init; }
+
+    /// <summary>
+    /// The <c>pagination.nextCursor</c> of the previous page. Omit it for the first page.
+    /// </summary>
+    [JsonPropertyName("cursor")]
+    public string? Cursor { get; init; }
+
+    /// <summary>Only exports of this issuer. Format: uuid.</summary>
+    [JsonPropertyName("issuerId")]
+    public string? IssuerId { get; init; }
+
+    /// <summary>Only exports in this status.</summary>
+    [JsonPropertyName("status")]
+    public ExportStatus? Status { get; init; }
+}
+
+/// <summary>
+/// <c>queued</c> (waiting to be built), <c>processing</c> (being built; see <c>processedCount</c>),
+/// <c>completed</c> (the ZIP is ready until <c>expiresAt</c>), <c>failed</c> (see
+/// <c>failureCode</c>; create another export) or <c>expired</c> (the ZIP was deleted 7 days after
+/// it was built). Values this version of the SDK does not know yet are kept as they are: compare
+/// with the static members, or read <c>Value</c>.
+/// </summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+[JsonConverter(typeof(ExportStatus.Converter))]
+public readonly partial struct ExportStatus : IEquatable<ExportStatus>, IComparable<ExportStatus>
+{
+    private readonly string? _value;
+
+    /// <summary>
+    /// A value as the API writes it, also one this version of the SDK does not know yet.
+    /// </summary>
+    public ExportStatus(string value) => _value = value ?? throw new ArgumentNullException(nameof(value));
+
+    /// <summary><c>queued</c>.</summary>
+    public static ExportStatus Queued { get; } = new("queued");
+
+    /// <summary><c>processing</c>.</summary>
+    public static ExportStatus Processing { get; } = new("processing");
+
+    /// <summary><c>completed</c>.</summary>
+    public static ExportStatus Completed { get; } = new("completed");
+
+    /// <summary><c>failed</c>.</summary>
+    public static ExportStatus Failed { get; } = new("failed");
+
+    /// <summary><c>expired</c>.</summary>
+    public static ExportStatus Expired { get; } = new("expired");
+
+    /// <summary>The value as the API writes it (empty for the default value).</summary>
+    public string Value => _value ?? string.Empty;
+
+    /// <summary>Whether both values are the same.</summary>
+    public static bool operator ==(ExportStatus left, ExportStatus right) => left.Equals(right);
+
+    /// <summary>Whether the values differ.</summary>
+    public static bool operator !=(ExportStatus left, ExportStatus right) => !left.Equals(right);
+
+    /// <summary>
+    /// The value of a text as the API writes it; null is the default (empty) value, as a JSON null
+    /// reads.
+    /// </summary>
+    public static implicit operator ExportStatus(string? value) => value is null ? default : new(value);
+
+    /// <summary>Whether both values are the same (ordinal comparison).</summary>
+    public bool Equals(ExportStatus other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
+
+    /// <summary>Whether the object is the same value.</summary>
+    public override bool Equals(object? obj) => obj is ExportStatus other && Equals(other);
+
+    /// <summary>Orders the values by their text (ordinal comparison).</summary>
+    public int CompareTo(ExportStatus other) => string.CompareOrdinal(Value, other.Value);
+
+    /// <summary>A hash code of the value.</summary>
+    public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Value);
+
+    /// <summary>The value as the API writes it.</summary>
+    public override string ToString() => Value;
+
+    internal sealed class Converter : ExtensibleEnumConverter<ExportStatus>
+    {
+        protected override ExportStatus Create(string value) => new(value);
     }
 }
 
@@ -3881,7 +4176,10 @@ public sealed partial record IssuerOnboardingPrefill
     [JsonPropertyName("tradeName")]
     public required string? TradeName { get; init; }
 
-    /// <summary>The <c>headOfficeAddress</c> member.</summary>
+    /// <summary>
+    /// The SRI's head office address, else the address the certificate states (with its city), when
+    /// the SRI gives none.
+    /// </summary>
     [JsonPropertyName("headOfficeAddress")]
     public required string? HeadOfficeAddress { get; init; }
 
@@ -6649,6 +6947,7 @@ public readonly partial struct WithholdingTax : IEquatable<WithholdingTax>, ICom
 [JsonSerializable(typeof(CreateDebitNote))]
 [JsonSerializable(typeof(CreateEmissionPoint))]
 [JsonSerializable(typeof(CreateEstablishment))]
+[JsonSerializable(typeof(CreateExport))]
 [JsonSerializable(typeof(CreateInvoice))]
 [JsonSerializable(typeof(CreateIssuer))]
 [JsonSerializable(typeof(CreatePurchaseSettlement))]
@@ -6685,6 +6984,11 @@ public readonly partial struct WithholdingTax : IEquatable<WithholdingTax>, ICom
 [JsonSerializable(typeof(EventList))]
 [JsonSerializable(typeof(EventListParams))]
 [JsonSerializable(typeof(EventThin))]
+[JsonSerializable(typeof(Export))]
+[JsonSerializable(typeof(ExportDownload))]
+[JsonSerializable(typeof(ExportEvent))]
+[JsonSerializable(typeof(ExportList))]
+[JsonSerializable(typeof(ExportListParams))]
 [JsonSerializable(typeof(FieldError))]
 [JsonSerializable(typeof(Issuer))]
 [JsonSerializable(typeof(IssuerBranding))]

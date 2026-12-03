@@ -24,6 +24,7 @@ internal static class ContractCommand
     public const string ModelsPath = "src/Flashpi/Generated/Models.g.cs";
     private const string DefaultUrl = "https://flashpi.com.ec/docs/openapi.json";
     private const int MaxRedirects = 5;
+    private const string UserAgent = "flashpi-dotnet-openapi-sync";
 
     public static async Task<int> SyncAsync(string root)
     {
@@ -81,6 +82,9 @@ internal static class ContractCommand
             }
             using var request = new HttpRequestMessage(HttpMethod.Get, current);
             request.Headers.Accept.ParseAdd("application/json");
+            // The website's firewall answers 403 to a request without a User-Agent, which
+            // HttpClient does not send by itself.
+            request.Headers.UserAgent.ParseAdd(UserAgent);
             using var response = await http.SendAsync(request).ConfigureAwait(false);
             var status = (int)response.StatusCode;
             if (status is >= 300 and < 400 && response.Headers.Location is { } location)

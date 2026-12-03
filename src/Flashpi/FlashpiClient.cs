@@ -85,6 +85,7 @@ public sealed class FlashpiClient : IDisposable
         Waybills = new DocumentIssuer<CreateWaybill>(_engine, "/v1/waybills", body => body.Options);
         Withholdings = new DocumentIssuer<CreateWithholding>(_engine, "/v1/withholdings", body => body.Options);
         Documents = new Documents(_engine);
+        Exports = new Exports(_engine);
         Issuers = new Issuers(_engine);
         IssuerOnboardings = new IssuerOnboardings(_engine);
         WebhookEndpoints = new WebhookEndpoints(_engine);
@@ -116,6 +117,9 @@ public sealed class FlashpiClient : IDisposable
     /// <summary>Every issued document: search, XML, RIDE (PDF) and email.</summary>
     public Documents Documents { get; }
 
+    /// <summary>Bulk exports: a ZIP with the XML and RIDE (PDF) of an issuer's documents between two dates.</summary>
+    public Exports Exports { get; }
+
     /// <summary>Issuers (RUCs) with their establishments, emission points and certificates.</summary>
     public Issuers Issuers { get; }
 
@@ -125,7 +129,7 @@ public sealed class FlashpiClient : IDisposable
     /// <summary>The URLs Flashpi sends events to.</summary>
     public WebhookEndpoints WebhookEndpoints { get; }
 
-    /// <summary>Events of documents, certificates and email sending.</summary>
+    /// <summary>Events of documents, certificates, email sending and exports.</summary>
     public Events Events { get; }
 
     /// <summary>The API's status and the availability of the SRI's web services.</summary>

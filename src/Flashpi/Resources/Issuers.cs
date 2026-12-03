@@ -393,6 +393,25 @@ public sealed class Certificates
     public async Task<Certificate> GetAsync(string issuerId, string certificateId, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
         (await WithResponse.GetAsync(issuerId, certificateId, options, cancellationToken).ConfigureAwait(false)).Data;
 
+    /// <summary>
+    /// Deletes a certificate: its .p12 and password are erased and it never signs again, so
+    /// documents created afterwards fail until another certificate is accepted. Returns the
+    /// certificate with status <c>deleted</c> and its <c>DeletedAt</c>; its public data stays.
+    /// Deleting a deleted certificate changes nothing. Refused with 409
+    /// <c>certificate_in_use</c> while documents are being signed with it or while it is still
+    /// <c>processing</c> (try again in a few minutes), and with 403 <c>live_key_required</c> when a
+    /// test key deletes a certificate of the issuer onboarding of an issuer with live documents.
+    /// A 503 <c>service_unavailable</c> means it is deleted but its .p12 could not be erased yet:
+    /// the SDK retries it, and calling it again finishes it. Needs an account-scoped API key with
+    /// read_write access.
+    /// </summary>
+    /// <param name="issuerId">The issuer's id.</param>
+    /// <param name="certificateId">The certificate's id.</param>
+    /// <param name="options">Options of this call.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    public async Task<Certificate> DeleteAsync(string issuerId, string certificateId, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        (await WithResponse.DeleteAsync(issuerId, certificateId, options, cancellationToken).ConfigureAwait(false)).Data;
+
     internal static RequestSpec ListSpec(string issuerId, CertificateListParams? parameters, RequestOptions? options) =>
         new() { Method = HttpMethod.Get, Path = Paths.Of(Collection, issuerId), Query = Json.Query(parameters), Options = options };
 
@@ -401,6 +420,9 @@ public sealed class Certificates
 
     internal static RequestSpec GetSpec(string issuerId, string certificateId, RequestOptions? options) =>
         new() { Method = HttpMethod.Get, Path = Paths.Of(Item, issuerId, certificateId), Options = options };
+
+    internal static RequestSpec DeleteSpec(string issuerId, string certificateId, RequestOptions? options) =>
+        new() { Method = HttpMethod.Delete, Path = Paths.Of(Item, issuerId, certificateId), Options = options };
 }
 
 /// <summary>The methods of <see cref="Certificates"/>, returning the HTTP answer too.</summary>
@@ -431,4 +453,9 @@ public sealed class CertificatesWithResponse
     /// <inheritdoc cref="Certificates.GetAsync"/>
     public async Task<ApiResponse<Certificate>> GetAsync(string issuerId, string certificateId, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
         await _engine.JsonAsync<Certificate>(Certificates.GetSpec(issuerId, certificateId, options), cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc cref="Certificates.DeleteAsync"/>
+    public async Task<ApiResponse<Certificate>> DeleteAsync(
+        string issuerId, string certificateId, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        await _engine.JsonAsync<Certificate>(Certificates.DeleteSpec(issuerId, certificateId, options), cancellationToken).ConfigureAwait(false);
 }
