@@ -45,6 +45,7 @@ public sealed class OperationsTests
         ["certificatesUpload"] = client => client.Issuers.Certificates.UploadAsync(Id1, new CertificateUpload(P12, "x")),
         ["certificatesList"] = async client => await client.Issuers.Certificates.ListAsync(Id1, new CertificateListParams { Limit = 1, Cursor = "c" }),
         ["certificatesGet"] = client => client.Issuers.Certificates.GetAsync(Id1, Id2),
+        ["certificatesDelete"] = client => client.Issuers.Certificates.DeleteAsync(Id1, Id2),
         ["issuerOnboardingsCreate"] = client => client.IssuerOnboardings.CreateAsync(new CertificateUpload(P12, "x")),
         ["issuerOnboardingsGet"] = client => client.IssuerOnboardings.GetAsync(Id1),
         ["issuerOnboardingsComplete"] = client => client.IssuerOnboardings.CompleteAsync(Id1),
