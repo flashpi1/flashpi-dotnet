@@ -7,10 +7,11 @@ namespace Flashpi.Models;
 
 /// <summary>
 /// What a webhook endpoint receives: an <see cref="Event"/> (<see cref="DocumentEvent"/>,
-/// <see cref="CertificateEvent"/>, <see cref="AccountEvent"/>, or <see cref="UnknownEvent"/> for a
-/// type this version of the SDK does not know yet), an <see cref="EventThin"/> on endpoints in thin
-/// mode, or the activation handshake, <see cref="WebhookEndpointVerificationEvent"/>, which must be
-/// answered with <c>{"challenge": data.challenge}</c>. Match it on its type.
+/// <see cref="CertificateEvent"/>, <see cref="AccountEvent"/>, <see cref="ExportEvent"/>, or
+/// <see cref="UnknownEvent"/> for a type this version of the SDK does not know yet), an
+/// <see cref="EventThin"/> on endpoints in thin mode, or the activation handshake,
+/// <see cref="WebhookEndpointVerificationEvent"/>, which must be answered with
+/// <c>{"challenge": data.challenge}</c>. Match it on its type.
 /// </summary>
 [JsonConverter(typeof(WebhookEventJsonConverter))]
 public abstract partial record WebhookEvent
