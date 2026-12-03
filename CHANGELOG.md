@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/flashpi1/flashpi-dotnet/compare/v0.3.0...v0.3.1) (2026-12-03)
+
+
+### Bug fixes
+
+* **models:** add the error codes of the SRI rules checked at issue ([8ddc49c](https://github.com/flashpi1/flashpi-dotnet/commit/8ddc49c0f7e478abbb622ed3df15c9b61dfaa217))
+* **models:** the error codes of the SRI rules checked at issue ([06df65d](https://github.com/flashpi1/flashpi-dotnet/commit/06df65d6d94ca6b0e64bda040b520f2e26f5ae58))
+
 ## [0.3.0](https://github.com/flashpi1/flashpi-dotnet/compare/v0.2.3...v0.3.0) (2026-12-03)
 
 
