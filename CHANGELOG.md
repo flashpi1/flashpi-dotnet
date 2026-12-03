@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.0](https://github.com/flashpi1/flashpi-dotnet/compare/v0.2.3...v0.3.0) (2026-12-03)
+
+
+### Features
+
+* bulk exports and certificate deletion ([f190391](https://github.com/flashpi1/flashpi-dotnet/commit/f190391b6742fe0ec64395fe641af2eda66c2e27))
+* **certificates:** delete a certificate ([39c9a5e](https://github.com/flashpi1/flashpi-dotnet/commit/39c9a5e5f93cf2f34f3d9acba0e7993dda8cd953))
+* **exports:** add the bulk exports of an issuer's documents ([73ea476](https://github.com/flashpi1/flashpi-dotnet/commit/73ea476d314b1028a4c54d2619abdc55b57f6bf8))
+
 ## [0.2.3](https://github.com/flashpi1/flashpi-dotnet/compare/v0.2.2...v0.2.3) (2026-12-01)
 
 
