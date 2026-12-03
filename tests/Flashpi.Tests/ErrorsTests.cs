@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Flashpi.Internal;
 using Flashpi.Models;
@@ -111,6 +112,62 @@ public sealed class ErrorsTests
             new[] { "certificate_in_use", "export_in_progress", "export_not_ready", "export_expired" },
             new[] { ErrorCode.CertificateInUse, ErrorCode.ExportInProgress, ErrorCode.ExportNotReady, ErrorCode.ExportExpired }.Select(code => code.Value));
         Assert.Equal(4, api.Requests.Count);
+    }
+
+    [Fact]
+    public async Task Issuing_without_a_certificate_that_can_sign_is_a_conflict_that_is_not_retried()
+    {
+        var codes = new[]
+        {
+            ("certificate_required", ErrorCode.CertificateRequired),
+            ("certificate_expired", ErrorCode.CertificateExpired),
+            ("certificate_not_yet_valid", ErrorCode.CertificateNotYetValid),
+            ("certificate_blocked", ErrorCode.CertificateBlocked),
+            ("certificate_revoked", ErrorCode.CertificateRevoked),
+        };
+        foreach (var (value, code) in codes)
+        {
+            var api = new FakeApi(Reply.Problem(409, value));
+            using var test = new Harness(api);
+            var error = await Assert.ThrowsAsync<ConflictException>(() => test.Client.Invoices.CreateAsync(Samples.Invoice()));
+            Assert.Equal(code, error.Code);
+            Assert.Equal(value, code.Value);
+            Assert.Single(api.Requests);
+        }
+    }
+
+    [Fact]
+    public async Task Recognizes_the_field_codes_of_the_sri_rules_checked_at_issue()
+    {
+        var api = new FakeApi(
+            Reply.Problem(422, "validation_failed", new
+            {
+                errors = new[] { new { field = "customer.idType", code = "final_consumer_limit_exceeded", message = "Above 50.00" } },
+            }),
+            Reply.Problem(422, "validation_failed", new
+            {
+                errors = new[]
+                {
+                    new { field = "modifiedDocument.number", code = "modified_document_not_authorized", message = "Rejected" },
+                    new { field = "modifiedDocument.issueDate", code = "date_mismatch", message = "2026-11-30" },
+                    new { field = "modifiedDocument.number", code = "final_consumer_invoice", message = "Final consumer" },
+                    new { field = "modifiedDocument.number", code = "credit_exceeds_invoice", message = "10.00 available" },
+                },
+            }));
+        using var test = new Harness(api);
+        var invoice = await Assert.ThrowsAsync<UnprocessableEntityException>(() => test.Client.Invoices.CreateAsync(Samples.Invoice()));
+        var limit = Assert.Single(invoice.Errors);
+        Assert.Equal("customer.idType", limit.Field);
+        Assert.Equal(FieldErrorCode.FinalConsumerLimitExceeded, limit.Code);
+        var creditNote = await Assert.ThrowsAsync<UnprocessableEntityException>(
+            () => test.Client.CreditNotes.CreateAsync(JsonSerializer.Deserialize("{}", Json.TypeInfo<CreateCreditNote>())!));
+        Assert.Equal(
+            new[] { FieldErrorCode.ModifiedDocumentNotAuthorized, FieldErrorCode.DateMismatch, FieldErrorCode.FinalConsumerInvoice, FieldErrorCode.CreditExceedsInvoice },
+            creditNote.Errors.Select(field => field.Code));
+        Assert.Equal(
+            new[] { "final_consumer_limit_exceeded", "modified_document_not_authorized", "date_mismatch", "final_consumer_invoice", "credit_exceeds_invoice" },
+            new[] { FieldErrorCode.FinalConsumerLimitExceeded, FieldErrorCode.ModifiedDocumentNotAuthorized, FieldErrorCode.DateMismatch, FieldErrorCode.FinalConsumerInvoice, FieldErrorCode.CreditExceedsInvoice }.Select(code => code.Value));
+        Assert.Equal(2, api.Requests.Count);
     }
 
     [Fact]
