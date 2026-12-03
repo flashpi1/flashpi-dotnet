@@ -81,6 +81,7 @@ public sealed class ModelsTests
             Ruc = null,
             Revocation = null,
             Rejection = null,
+            DeletedAt = null,
             CreatedAt = new DateTimeOffset(2026, 11, 24, 12, 0, 0, TimeSpan.Zero),
             UpdatedAt = new DateTimeOffset(2026, 11, 24, 12, 0, 0, TimeSpan.Zero),
         };
