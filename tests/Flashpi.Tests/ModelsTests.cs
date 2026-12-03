@@ -361,6 +361,22 @@ public sealed class ModelsTests
     }
 
     [Fact]
+    public void Subscribes_an_endpoint_to_the_event_types_of_2026_12_02()
+    {
+        var body = new CreateWebhookEndpoint
+        {
+            Url = "https://example.com/hook",
+            EnabledEvents = [EventType.CertificateDeleted, EventType.ExportCompleted, EventType.ExportFailed],
+        };
+        Assert.Contains(
+            "\"enabledEvents\":[\"certificate.deleted\",\"export.completed\",\"export.failed\"]",
+            Encoding.UTF8.GetString(Json.Serialize(body)));
+        var endpoint = JsonSerializer.Deserialize(
+            "{\"id\":\"w1\",\"enabledEvents\":[\"export.completed\",\"export.failed\",\"certificate.deleted\"]}", Json.TypeInfo<WebhookEndpoint>())!;
+        Assert.Equal(new[] { EventType.ExportCompleted, EventType.ExportFailed, EventType.CertificateDeleted }, endpoint.EnabledEvents);
+    }
+
+    [Fact]
     public void Records_of_requests_and_answers_compare_by_value()
     {
         var first = Samples.Invoice();

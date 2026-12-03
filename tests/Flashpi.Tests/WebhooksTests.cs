@@ -267,6 +267,41 @@ public sealed class WebhooksTests
     }
 
     [Fact]
+    public void Returns_the_events_of_deleted_certificates_and_of_exports_as_their_types()
+    {
+        var deleted = Unwrap("{\"id\":\"e1\",\"type\":\"certificate.deleted\",\"environment\":\"live\",\"createdAt\":\"2026-12-02T15:04:05Z\",\"data\":{\"id\":\"c1\",\"status\":\"deleted\",\"usable\":false,\"deletedAt\":\"2026-12-02T15:04:05Z\"}}");
+        var certificate = Assert.IsType<CertificateEvent>(deleted);
+        Assert.Equal(EventType.CertificateDeleted, certificate.Type);
+        Assert.Equal(CertificateStatus.Deleted, certificate.Data.Status);
+        Assert.Equal(new DateTimeOffset(2026, 12, 2, 15, 4, 5, TimeSpan.Zero), certificate.Data.DeletedAt);
+
+        var completed = Unwrap("{\"id\":\"e2\",\"type\":\"export.completed\",\"environment\":\"test\",\"createdAt\":\"2026-12-02T15:01:30Z\",\"data\":{\"id\":\"x1\",\"issuerId\":\"i1\",\"environment\":\"test\",\"status\":\"completed\",\"issueDateFrom\":\"2026-11-01\",\"issueDateTo\":\"2026-11-30\",\"documentCount\":2,\"processedCount\":2,\"xmlCount\":2,\"pdfCount\":1,\"sizeBytes\":2048,\"failureCode\":null,\"createdAt\":\"2026-12-02T15:00:00Z\",\"startedAt\":\"2026-12-02T15:00:01Z\",\"completedAt\":\"2026-12-02T15:01:30Z\",\"expiresAt\":\"2026-12-09T15:01:30Z\"}}");
+        var export = Assert.IsType<ExportEvent>(completed);
+        Assert.Equal(EventType.ExportCompleted, export.Type);
+        Assert.Equal(ExportStatus.Completed, export.Data.Status);
+        Assert.Equal(1, export.Data.PdfCount);
+        Assert.Equal(2048L, export.Data.SizeBytes);
+
+        var failed = Unwrap("{\"id\":\"e3\",\"type\":\"export.failed\",\"environment\":\"test\",\"createdAt\":\"2026-12-02T15:01:30Z\",\"data\":{\"id\":\"x2\",\"status\":\"failed\",\"processedCount\":0,\"documentCount\":null,\"failureCode\":\"build_failed\"}}");
+        var failure = Assert.IsType<ExportEvent>(failed);
+        Assert.Equal(EventType.ExportFailed, failure.Type);
+        Assert.Equal("build_failed", failure.Data.FailureCode);
+        Assert.Null(failure.Data.DocumentCount);
+
+        // Thin endpoints receive them without their data.
+        var thin = Assert.IsType<EventThin>(Unwrap("{\"id\":\"e4\",\"type\":\"export.completed\",\"environment\":\"live\",\"createdAt\":\"2026-12-02T15:01:30Z\"}"));
+        Assert.Equal(EventType.ExportCompleted, thin.Type);
+
+        var handled = completed switch
+        {
+            ExportEvent { Type.Value: "export.completed" } item => item.Data.Id,
+            ExportEvent item => "failed " + item.Data.Id,
+            _ => "other",
+        };
+        Assert.Equal("x1", handled);
+    }
+
+    [Fact]
     public void Raises_before_parsing_when_the_signature_is_wrong_and_invalid_payload_for_a_body_that_is_not_an_object()
     {
         Assert.Equal("NoMatchingSignature", Reason(() => Webhooks.Unwrap("not json", Flashpi.Headers(), Flashpi.Secret, now: Flashpi.At())));
