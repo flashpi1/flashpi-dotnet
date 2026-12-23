@@ -792,7 +792,7 @@ public sealed partial record CompleteIssuerOnboarding : IPresenceTracked
     [JsonPropertyName("branding")]
     public IssuerBrandingInput? Branding { get; init; }
 
-    /// <summary>As in POST /v1/issuers. Default: <c>true</c>.</summary>
+    /// <summary>As in POST /v1/issuers. Default: <c>false</c>.</summary>
     [JsonPropertyName("sendEmailByDefault")]
     public bool? SendEmailByDefault { get; init; }
 
@@ -1139,8 +1139,9 @@ public sealed partial record CreateIssuer : IPresenceTracked
 
     /// <summary>
     /// Default of a document request's <c>options.sendEmail</c>: true emails every authorized
-    /// document (RIDE PDF and XML) to its buyer, false opts the issuer out. A request that sets
-    /// <c>options.sendEmail</c> decides for itself. Default: <c>true</c>.
+    /// document (RIDE PDF and XML) to its buyer, false emails only the documents whose request asks
+    /// for it. A request that sets <c>options.sendEmail</c> decides for itself. Default:
+    /// <c>false</c>.
     /// </summary>
     [JsonPropertyName("sendEmailByDefault")]
     public bool? SendEmailByDefault { get; init; }
@@ -1570,9 +1571,9 @@ public sealed partial record DocumentEmail
     public required bool Requested { get; init; }
 
     /// <summary>
-    /// <c>not_requested</c> (opted out), <c>skipped</c> (no recipient), <c>queued</c> (sent once
-    /// authorized), then <c>sent</c>, <c>delivered</c>, <c>bounced</c>, <c>complained</c> or
-    /// <c>failed</c>.
+    /// <c>not_requested</c> (nobody asked for it), <c>skipped</c> (no recipient), <c>queued</c>
+    /// (sent once authorized), then <c>sent</c>, <c>delivered</c>, <c>bounced</c>,
+    /// <c>complained</c> or <c>failed</c>.
     /// </summary>
     [JsonPropertyName("status")]
     public required DocumentEmailStatus Status { get; init; }
@@ -1702,8 +1703,8 @@ public readonly partial struct DocumentEmailDeliveryStatus : IEquatable<Document
 }
 
 /// <summary>
-/// <c>not_requested</c> (opted out), <c>skipped</c> (no recipient), <c>queued</c> (sent once
-/// authorized), then <c>sent</c>, <c>delivered</c>, <c>bounced</c>, <c>complained</c> or
+/// <c>not_requested</c> (nobody asked for it), <c>skipped</c> (no recipient), <c>queued</c> (sent
+/// once authorized), then <c>sent</c>, <c>delivered</c>, <c>bounced</c>, <c>complained</c> or
 /// <c>failed</c>. Values this version of the SDK does not know yet are kept as they are: compare
 /// with the static members, or read <c>Value</c>.
 /// </summary>
@@ -2092,8 +2093,8 @@ public sealed partial record DocumentOptions
 {
     /// <summary>
     /// Email the authorized document (PDF and XML) to the counterparty, when it has an email
-    /// address. Defaults to the issuer's <c>sendEmailByDefault</c> (true unless the issuer opted
-    /// out).
+    /// address. Defaults to the issuer's <c>sendEmailByDefault</c> (false unless the issuer turned
+    /// it on).
     /// </summary>
     [JsonPropertyName("sendEmail")]
     public bool? SendEmail { get; init; }
@@ -3846,8 +3847,8 @@ public sealed partial record Issuer
 
     /// <summary>
     /// Default of a document request's <c>options.sendEmail</c>: true emails every authorized
-    /// document (RIDE PDF and XML) to its buyer, false opts the issuer out. A request that sets
-    /// <c>options.sendEmail</c> decides for itself.
+    /// document (RIDE PDF and XML) to its buyer, false emails only the documents whose request asks
+    /// for it. A request that sets <c>options.sendEmail</c> decides for itself.
     /// </summary>
     [JsonPropertyName("sendEmailByDefault")]
     public required bool SendEmailByDefault { get; init; }
@@ -5846,8 +5847,8 @@ public sealed partial record UpdateIssuer : IPresenceTracked
 
     /// <summary>
     /// Default of a document request's <c>options.sendEmail</c>: true emails every authorized
-    /// document (RIDE PDF and XML) to its buyer, false opts the issuer out. A request that sets
-    /// <c>options.sendEmail</c> decides for itself.
+    /// document (RIDE PDF and XML) to its buyer, false emails only the documents whose request asks
+    /// for it. A request that sets <c>options.sendEmail</c> decides for itself.
     /// </summary>
     [JsonPropertyName("sendEmailByDefault")]
     public bool? SendEmailByDefault { get; init; }
