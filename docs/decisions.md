@@ -112,7 +112,7 @@ and are listed so they can be confirmed or changed before 1.0.
   release-please (the manifest starts at 0.0.0 with `initial-version` 0.1.0).
 - **Targets.** `net10.0` and `netstandard2.0`. The netstandard2.0 build serves .NET Framework
   4.6.2 and later and .NET 8 and 9, and only it depends on packages: System.Text.Json and
-  Microsoft.Bcl.AsyncInterfaces (10.0.15). net10.0 has no dependencies.
+  Microsoft.Bcl.AsyncInterfaces (10.0.16). net10.0 has no dependencies.
 - **Models.** Records generated from the OpenAPI document, with typed PascalCase properties and
   System.Text.Json, with source generation (an internal `JsonSerializerContext`). The generator is
   a committed tool (`tools/Flashpi.Tools`) with a `check` mode that CI runs.
