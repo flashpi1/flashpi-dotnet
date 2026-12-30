@@ -387,6 +387,20 @@ public sealed class ModelsTests
     }
 
     [Fact]
+    public void Subscribes_an_endpoint_to_the_events_of_a_certificate_that_expires()
+    {
+        var body = new CreateWebhookEndpoint
+        {
+            Url = "https://example.com/hook",
+            EnabledEvents = [EventType.CertificateExpiring, EventType.CertificateExpired],
+        };
+        Assert.Contains("\"enabledEvents\":[\"certificate.expiring\",\"certificate.expired\"]", Encoding.UTF8.GetString(Json.Serialize(body)));
+        Assert.Equal(
+            new[] { new KeyValuePair<string, string>("type", "certificate.expiring") },
+            Json.Query(new EventListParams { Type = EventType.CertificateExpiring }));
+    }
+
+    [Fact]
     public void Records_of_requests_and_answers_compare_by_value()
     {
         var first = Samples.Invoice();
