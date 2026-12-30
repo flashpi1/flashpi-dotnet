@@ -5,7 +5,7 @@ Ecuador, para .NET y C#.
 
 [English](https://github.com/flashpi1/flashpi-dotnet/blob/main/README.en.md)
 
-- Las 50 operaciones de la API: los seis comprobantes, documentos (XML, RIDE en PDF, correo),
+- Las 54 operaciones de la API: los seis comprobantes, documentos (XML, RIDE en PDF, correo),
   exportaciones en ZIP, emisores con establecimientos, puntos de emisión y certificados .p12,
   webhooks y eventos.
 - Métodos asíncronos (`Task` con `CancellationToken`) y listas que se recorren con
@@ -456,6 +456,27 @@ Para **renovar la firma** de un emisor, para pruebas y producción a la vez, rep
 flujo con el .p12 nuevo: Flashpi reconoce el RUC (`ExistingIssuer`) y `CompleteAsync()` sin datos
 agrega el certificado. En cambio, `flashpi.Issuers.Certificates.UploadAsync(issuerId, upload)`
 sube un certificado solo para el modo de la clave que usas (pruebas o producción).
+
+Para **pedirle la firma a su titular** (un trabajador, un cliente) sin que el .p12 ni la contraseña
+pasen por tus servidores, crea un enlace del emisor y compártelo:
+
+```csharp
+var link = await flashpi.Issuers.CertificateUploadLinks.CreateAsync(issuerId);
+Console.WriteLine(link.Url); // compártelo: solo viene en esta respuesta
+```
+
+Esa persona sube su firma en una página de Flashpi, sin crear un usuario, y acepta una autorización
+que puedes leer después en `Authorization`. El enlace dura 7 días, sirve para una firma del RUC de
+ese emisor, en el modo de tu clave, y crear otro anula el anterior. Flashpi no guarda `Url`: es
+`null` en `GetAsync` y `ListAsync`, y también si se perdió la respuesta y el SDK reintentó. En ese
+caso, crea otro enlace. `CertificateUploadLinks.GetAsync(issuerId, linkId)` te dice en qué estado
+va, y `RevokeAsync(issuerId, linkId)` lo anula. Cuando se acepta la firma recibes
+`certificate.verified` o `certificate.pending`.
+
+Flashpi te avisa antes de que **venza una firma**: el evento `certificate.expiring`
+(`EventType.CertificateExpiring`) llega 30 y 7 días antes, y `certificate.expired`
+(`EventType.CertificateExpired`) cuando vence. Ambos llegan como `CertificateEvent`, y
+`Data.ValidUntil` es la fecha. No hay aviso si el emisor ya tiene otra firma que dura más.
 
 Para **eliminar un certificado** que Flashpi ya no debe guardar (una firma que reemplazaste o una
 que subiste por error), llama a `flashpi.Issuers.Certificates.DeleteAsync(issuerId, certificateId)`.

@@ -117,6 +117,7 @@ internal sealed partial class Generator
         ["establishmentsList"] = "EstablishmentListParams",
         ["emissionPointsList"] = "EmissionPointListParams",
         ["certificatesList"] = "CertificateListParams",
+        ["certificateUploadLinksList"] = "CertificateUploadLinkListParams",
         ["documentsList"] = "DocumentListParams",
         ["webhookEndpointsList"] = "WebhookEndpointListParams",
         ["webhookEndpointsDeliveriesList"] = "WebhookDeliveryListParams",

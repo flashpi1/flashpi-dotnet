@@ -23,6 +23,7 @@ public sealed class Issuers
         WithResponse = new IssuersWithResponse(engine);
         Establishments = new Establishments(engine);
         Certificates = new Certificates(engine);
+        CertificateUploadLinks = new CertificateUploadLinks(engine);
     }
 
     /// <summary>The same methods, returning an <see cref="ApiResponse{T}"/> with the HTTP answer and the request id.</summary>
@@ -33,6 +34,9 @@ public sealed class Issuers
 
     /// <summary>The .p12 certificates (firmas electrónicas) of an issuer.</summary>
     public Certificates Certificates { get; }
+
+    /// <summary>Links that let the holder of an issuer's signature upload it on a Flashpi page.</summary>
+    public CertificateUploadLinks CertificateUploadLinks { get; }
 
     /// <summary>Creates an issuer. To start from its .p12 instead, use <c>IssuerOnboardings</c>.</summary>
     /// <param name="body">The issuer.</param>
@@ -459,4 +463,113 @@ public sealed class CertificatesWithResponse
     public async Task<ApiResponse<Certificate>> DeleteAsync(
         string issuerId, string certificateId, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
         await _engine.JsonAsync<Certificate>(Certificates.DeleteSpec(issuerId, certificateId, options), cancellationToken).ConfigureAwait(false);
+}
+
+/// <summary>
+/// Links you share with the holder of an issuer's signature, who uploads the .p12 and its password
+/// on a Flashpi page, with no user: neither goes through your servers.
+/// </summary>
+public sealed class CertificateUploadLinks
+{
+    private const string Collection = "/v1/issuers/{}/certificate-upload-links";
+    private const string Item = "/v1/issuers/{}/certificate-upload-links/{}";
+
+    private readonly Engine _engine;
+
+    internal CertificateUploadLinks(Engine engine)
+    {
+        _engine = engine;
+        WithResponse = new CertificateUploadLinksWithResponse(engine);
+    }
+
+    /// <summary>The same methods, returning an <see cref="ApiResponse{T}"/> with the HTTP answer and the request id.</summary>
+    public CertificateUploadLinksWithResponse WithResponse { get; }
+
+    /// <summary>
+    /// Creates a link for the issuer, for the mode of the API key (test or live), and revokes the
+    /// one that was open for the same issuer and mode. It works 7 days and until a certificate
+    /// uploaded with it is accepted, which must be for the issuer's RUC; the holder has 10 uploads.
+    /// Share its <c>Url</c> yourself: Flashpi writes to nobody. Only this response has it, and
+    /// Flashpi does not keep it. So <c>Url</c> is null when the SDK retried because the first
+    /// response was lost (the retry sends the same <c>Idempotency-Key</c>), and in <c>GetAsync</c>
+    /// and <c>ListAsync</c>: create another link then.
+    /// </summary>
+    /// <param name="issuerId">The issuer's id.</param>
+    /// <param name="options">Options of this call.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    public async Task<CertificateUploadLink> CreateAsync(string issuerId, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        (await WithResponse.CreateAsync(issuerId, options, cancellationToken).ConfigureAwait(false)).Data;
+
+    /// <summary>Lists the links of an issuer, newest first.</summary>
+    /// <param name="issuerId">The issuer's id.</param>
+    /// <param name="parameters">The page size.</param>
+    /// <param name="options">Options of every page's request.</param>
+    /// <param name="cancellationToken">Cancels every page's request.</param>
+    public Paginator<CertificateUploadLink> ListAsync(
+        string issuerId, CertificateUploadLinkListParams? parameters = null, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        _engine.List<CertificateUploadLinkList, CertificateUploadLink>(ListSpec(issuerId, parameters, options), cancellationToken);
+
+    /// <summary>
+    /// Retrieves a link: its <c>Status</c>, the certificate of its last upload
+    /// (<c>CertificateId</c>) and the authorization the holder accepted (<c>Authorization</c>). To
+    /// follow it without asking, listen to <c>certificate.verified</c> and
+    /// <c>certificate.pending</c>.
+    /// </summary>
+    /// <param name="issuerId">The issuer's id.</param>
+    /// <param name="linkId">The link's id.</param>
+    /// <param name="options">Options of this call.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    public async Task<CertificateUploadLink> GetAsync(string issuerId, string linkId, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        (await WithResponse.GetAsync(issuerId, linkId, options, cancellationToken).ConfigureAwait(false)).Data;
+
+    /// <summary>
+    /// Revokes a link at once and returns it. A certificate that is already being verified goes on.
+    /// </summary>
+    /// <param name="issuerId">The issuer's id.</param>
+    /// <param name="linkId">The link's id.</param>
+    /// <param name="options">Options of this call.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    public async Task<CertificateUploadLink> RevokeAsync(string issuerId, string linkId, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        (await WithResponse.RevokeAsync(issuerId, linkId, options, cancellationToken).ConfigureAwait(false)).Data;
+
+    internal static RequestSpec CreateSpec(string issuerId, RequestOptions? options) =>
+        new() { Method = HttpMethod.Post, Path = Paths.Of(Collection, issuerId), Options = options };
+
+    internal static RequestSpec ListSpec(string issuerId, CertificateUploadLinkListParams? parameters, RequestOptions? options) =>
+        new() { Method = HttpMethod.Get, Path = Paths.Of(Collection, issuerId), Query = Json.Query(parameters), Options = options };
+
+    internal static RequestSpec GetSpec(string issuerId, string linkId, RequestOptions? options) =>
+        new() { Method = HttpMethod.Get, Path = Paths.Of(Item, issuerId, linkId), Options = options };
+
+    internal static RequestSpec RevokeSpec(string issuerId, string linkId, RequestOptions? options) =>
+        new() { Method = HttpMethod.Delete, Path = Paths.Of(Item, issuerId, linkId), Options = options };
+}
+
+/// <summary>The methods of <see cref="CertificateUploadLinks"/>, returning the HTTP answer too.</summary>
+public sealed class CertificateUploadLinksWithResponse
+{
+    private readonly Engine _engine;
+
+    internal CertificateUploadLinksWithResponse(Engine engine) => _engine = engine;
+
+    /// <inheritdoc cref="CertificateUploadLinks.CreateAsync"/>
+    public async Task<ApiResponse<CertificateUploadLink>> CreateAsync(
+        string issuerId, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        await _engine.JsonAsync<CertificateUploadLink>(CertificateUploadLinks.CreateSpec(issuerId, options), cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc cref="CertificateUploadLinks.ListAsync"/>
+    public async Task<ApiResponse<Page<CertificateUploadLink>>> ListAsync(
+        string issuerId, CertificateUploadLinkListParams? parameters = null, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        await _engine.PageAsync<CertificateUploadLinkList, CertificateUploadLink>(
+            CertificateUploadLinks.ListSpec(issuerId, parameters, options), cancellationToken, cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc cref="CertificateUploadLinks.GetAsync"/>
+    public async Task<ApiResponse<CertificateUploadLink>> GetAsync(
+        string issuerId, string linkId, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        await _engine.JsonAsync<CertificateUploadLink>(CertificateUploadLinks.GetSpec(issuerId, linkId, options), cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc cref="CertificateUploadLinks.RevokeAsync"/>
+    public async Task<ApiResponse<CertificateUploadLink>> RevokeAsync(
+        string issuerId, string linkId, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        await _engine.JsonAsync<CertificateUploadLink>(CertificateUploadLinks.RevokeSpec(issuerId, linkId, options), cancellationToken).ConfigureAwait(false);
 }

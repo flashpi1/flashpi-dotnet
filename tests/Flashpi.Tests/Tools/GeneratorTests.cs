@@ -103,8 +103,8 @@ public sealed class GeneratorTests
     [Fact]
     public void Fails_on_an_event_type_the_discriminator_does_not_map()
     {
-        var message = Fails(document => Schemas(document)["CertificateEvent"]!["properties"]!["type"]!["enum"]!.AsArray().Add("certificate.expired"));
-        Assert.Contains("CertificateEvent.type allows certificate.expired, which the discriminator does not map to it", message);
+        var message = Fails(document => Schemas(document)["CertificateEvent"]!["properties"]!["type"]!["enum"]!.AsArray().Add("certificate.not_mapped"));
+        Assert.Contains("CertificateEvent.type allows certificate.not_mapped, which the discriminator does not map to it", message);
     }
 
     [Fact]

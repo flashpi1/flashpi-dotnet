@@ -301,6 +301,21 @@ public sealed class WebhooksTests
         Assert.Equal("x1", handled);
     }
 
+    [Theory]
+    [InlineData("certificate.expiring")]
+    [InlineData("certificate.expired")]
+    public void Returns_the_events_of_a_certificate_that_expires_as_certificate_events(string type)
+    {
+        var expected = type == "certificate.expiring" ? EventType.CertificateExpiring : EventType.CertificateExpired;
+        var start = $"{{\"id\":\"e1\",\"type\":\"{type}\",\"environment\":\"live\",\"createdAt\":\"2026-12-30T15:00:00Z\"";
+        var certificate = Assert.IsType<CertificateEvent>(Unwrap(start + ",\"data\":{\"id\":\"c1\",\"status\":\"accepted\",\"validUntil\":\"2027-01-06T15:00:00Z\"}}"));
+        Assert.Equal(expected, certificate.Type);
+        Assert.Equal(new DateTimeOffset(2027, 1, 6, 15, 0, 0, TimeSpan.Zero), certificate.Data.ValidUntil);
+
+        // Thin endpoints receive them without their data.
+        Assert.Equal(expected, Assert.IsType<EventThin>(Unwrap(start + "}")).Type);
+    }
+
     [Fact]
     public void Raises_before_parsing_when_the_signature_is_wrong_and_invalid_payload_for_a_body_that_is_not_an_object()
     {

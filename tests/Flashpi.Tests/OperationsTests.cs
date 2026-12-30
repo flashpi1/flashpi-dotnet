@@ -46,6 +46,10 @@ public sealed class OperationsTests
         ["certificatesList"] = async client => await client.Issuers.Certificates.ListAsync(Id1, new CertificateListParams { Limit = 1, Cursor = "c" }),
         ["certificatesGet"] = client => client.Issuers.Certificates.GetAsync(Id1, Id2),
         ["certificatesDelete"] = client => client.Issuers.Certificates.DeleteAsync(Id1, Id2),
+        ["certificateUploadLinksCreate"] = client => client.Issuers.CertificateUploadLinks.CreateAsync(Id1),
+        ["certificateUploadLinksList"] = async client => await client.Issuers.CertificateUploadLinks.ListAsync(Id1, new CertificateUploadLinkListParams { Limit = 1, Cursor = "c" }),
+        ["certificateUploadLinksGet"] = client => client.Issuers.CertificateUploadLinks.GetAsync(Id1, Id2),
+        ["certificateUploadLinksRevoke"] = client => client.Issuers.CertificateUploadLinks.RevokeAsync(Id1, Id2),
         ["issuerOnboardingsCreate"] = client => client.IssuerOnboardings.CreateAsync(new CertificateUpload(P12, "x")),
         ["issuerOnboardingsGet"] = client => client.IssuerOnboardings.GetAsync(Id1),
         ["issuerOnboardingsComplete"] = client => client.IssuerOnboardings.CompleteAsync(Id1),
@@ -128,7 +132,7 @@ public sealed class OperationsTests
     [Fact]
     public void Maps_every_operation_of_the_contract_and_no_other()
     {
-        Assert.Equal(50, Contract.Count);
+        Assert.Equal(54, Contract.Count);
         Assert.Equal(Contract.Keys.OrderBy(id => id, StringComparer.Ordinal), Operations.Keys.OrderBy(id => id, StringComparer.Ordinal));
     }
 
@@ -193,7 +197,7 @@ public sealed class OperationsTests
             }
         }
         // The six document issuers share DocumentIssuer<TBody>.
-        Assert.Equal(50 - 5, methods);
+        Assert.Equal(54 - 5, methods);
     }
 
     private static T Empty<T>() => JsonSerializer.Deserialize("{}", Json.TypeInfo<T>())!;
