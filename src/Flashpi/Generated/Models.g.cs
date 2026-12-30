@@ -669,6 +669,202 @@ public readonly partial struct CertificateStatus : IEquatable<CertificateStatus>
     }
 }
 
+/// <summary>
+/// What the person who uploaded the certificate authorized, by ticking it on the page of the link.
+/// </summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+public sealed partial record CertificateUploadAuthorization
+{
+    /// <summary>The <c>acceptedAt</c> member.</summary>
+    [JsonPropertyName("acceptedAt")]
+    public required DateTimeOffset AcceptedAt { get; init; }
+
+    /// <summary>Version of the text: the day it changed.</summary>
+    [JsonPropertyName("version")]
+    public required string Version { get; init; }
+
+    /// <summary>The exact text they accepted.</summary>
+    [JsonPropertyName("text")]
+    public required string Text { get; init; }
+
+    /// <summary>IP address they accepted it from; null when it is not known.</summary>
+    [JsonPropertyName("ipAddress")]
+    public required string? IpAddress { get; init; }
+}
+
+/// <summary>
+/// A link you share with the holder of an issuer's signature, who uploads the .p12 and its password
+/// on a Flashpi page. It works 7 days and until a certificate uploaded with it is accepted.
+/// </summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+public sealed partial record CertificateUploadLink
+{
+    /// <summary>Format: uuid.</summary>
+    [JsonPropertyName("id")]
+    public required string Id { get; init; }
+
+    /// <summary>Format: uuid.</summary>
+    [JsonPropertyName("issuerId")]
+    public required string IssuerId { get; init; }
+
+    /// <summary>
+    /// Mode the uploaded certificate serves: the one of the API key that created it.
+    /// </summary>
+    [JsonPropertyName("environment")]
+    public required FlashpiEnvironment Environment { get; init; }
+
+    /// <summary>
+    /// <c>active</c>: it takes an upload. <c>verifying</c>: the last upload is being checked.
+    /// <c>used</c>: its certificate was accepted. <c>expired</c>: its 7 days ended. <c>revoked</c>:
+    /// you revoked it or created another one for the same issuer and mode.
+    /// <c>attempts_exhausted</c>: every upload it allowed was rejected.
+    /// </summary>
+    [JsonPropertyName("status")]
+    public required CertificateUploadLinkStatus Status { get; init; }
+
+    /// <summary>
+    /// The address to share. Only the response that creates the link has it: afterwards it is null,
+    /// also in a retry with the same Idempotency-Key, because Flashpi does not keep it. If you lose
+    /// it, create another link. Format: uri.
+    /// </summary>
+    [JsonPropertyName("url")]
+    public required string? Url { get; init; }
+
+    /// <summary>Uploads left, of 10. A wrong password uses one.</summary>
+    [JsonPropertyName("attemptsLeft")]
+    public required int AttemptsLeft { get; init; }
+
+    /// <summary>
+    /// The certificate of the last upload, accepted or not: read it with GET
+    /// /v1/issuers/{issuerId}/certificates/{id}. Null while nobody has uploaded one. Format: uuid.
+    /// </summary>
+    [JsonPropertyName("certificateId")]
+    public required string? CertificateId { get; init; }
+
+    /// <summary>The authorization given with the last upload.</summary>
+    [JsonPropertyName("authorization")]
+    public required CertificateUploadAuthorization? Authorization { get; init; }
+
+    /// <summary>The <c>expiresAt</c> member.</summary>
+    [JsonPropertyName("expiresAt")]
+    public required DateTimeOffset ExpiresAt { get; init; }
+
+    /// <summary>The <c>usedAt</c> member.</summary>
+    [JsonPropertyName("usedAt")]
+    public required DateTimeOffset? UsedAt { get; init; }
+
+    /// <summary>The <c>revokedAt</c> member.</summary>
+    [JsonPropertyName("revokedAt")]
+    public required DateTimeOffset? RevokedAt { get; init; }
+
+    /// <summary>The <c>createdAt</c> member.</summary>
+    [JsonPropertyName("createdAt")]
+    public required DateTimeOffset CreatedAt { get; init; }
+}
+
+/// <summary>A page of certificate upload links, newest first.</summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+public sealed partial record CertificateUploadLinkList : IListBody<CertificateUploadLink>
+{
+    /// <summary>The <c>data</c> member.</summary>
+    [JsonPropertyName("data")]
+    public required IReadOnlyList<CertificateUploadLink> Data { get; init; }
+
+    /// <summary>Position of a page in a list.</summary>
+    [JsonPropertyName("pagination")]
+    public required Pagination Pagination { get; init; }
+}
+
+/// <summary>
+/// The query of <c>certificateUploadLinksList</c> (GET
+/// /v1/issuers/{issuerId}/certificate-upload-links).
+/// </summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+public sealed partial record CertificateUploadLinkListParams
+{
+    /// <summary>Maximum number of items to return. Default: <c>20</c>.</summary>
+    [JsonPropertyName("limit")]
+    public int? Limit { get; init; }
+
+    /// <summary>
+    /// The <c>pagination.nextCursor</c> of the previous page. Omit it for the first page.
+    /// </summary>
+    [JsonPropertyName("cursor")]
+    public string? Cursor { get; init; }
+}
+
+/// <summary>
+/// <c>active</c>: it takes an upload. <c>verifying</c>: the last upload is being checked.
+/// <c>used</c>: its certificate was accepted. <c>expired</c>: its 7 days ended. <c>revoked</c>: you
+/// revoked it or created another one for the same issuer and mode. <c>attempts_exhausted</c>: every
+/// upload it allowed was rejected. Values this version of the SDK does not know yet are kept as
+/// they are: compare with the static members, or read <c>Value</c>.
+/// </summary>
+[GeneratedCode("Flashpi.Tools", "1.0")]
+[JsonConverter(typeof(CertificateUploadLinkStatus.Converter))]
+public readonly partial struct CertificateUploadLinkStatus : IEquatable<CertificateUploadLinkStatus>, IComparable<CertificateUploadLinkStatus>
+{
+    private readonly string? _value;
+
+    /// <summary>
+    /// A value as the API writes it, also one this version of the SDK does not know yet.
+    /// </summary>
+    public CertificateUploadLinkStatus(string value) => _value = value ?? throw new ArgumentNullException(nameof(value));
+
+    /// <summary><c>active</c>.</summary>
+    public static CertificateUploadLinkStatus Active { get; } = new("active");
+
+    /// <summary><c>verifying</c>.</summary>
+    public static CertificateUploadLinkStatus Verifying { get; } = new("verifying");
+
+    /// <summary><c>used</c>.</summary>
+    public static CertificateUploadLinkStatus Used { get; } = new("used");
+
+    /// <summary><c>expired</c>.</summary>
+    public static CertificateUploadLinkStatus Expired { get; } = new("expired");
+
+    /// <summary><c>revoked</c>.</summary>
+    public static CertificateUploadLinkStatus Revoked { get; } = new("revoked");
+
+    /// <summary><c>attempts_exhausted</c>.</summary>
+    public static CertificateUploadLinkStatus AttemptsExhausted { get; } = new("attempts_exhausted");
+
+    /// <summary>The value as the API writes it (empty for the default value).</summary>
+    public string Value => _value ?? string.Empty;
+
+    /// <summary>Whether both values are the same.</summary>
+    public static bool operator ==(CertificateUploadLinkStatus left, CertificateUploadLinkStatus right) => left.Equals(right);
+
+    /// <summary>Whether the values differ.</summary>
+    public static bool operator !=(CertificateUploadLinkStatus left, CertificateUploadLinkStatus right) => !left.Equals(right);
+
+    /// <summary>
+    /// The value of a text as the API writes it; null is the default (empty) value, as a JSON null
+    /// reads.
+    /// </summary>
+    public static implicit operator CertificateUploadLinkStatus(string? value) => value is null ? default : new(value);
+
+    /// <summary>Whether both values are the same (ordinal comparison).</summary>
+    public bool Equals(CertificateUploadLinkStatus other) => string.Equals(Value, other.Value, StringComparison.Ordinal);
+
+    /// <summary>Whether the object is the same value.</summary>
+    public override bool Equals(object? obj) => obj is CertificateUploadLinkStatus other && Equals(other);
+
+    /// <summary>Orders the values by their text (ordinal comparison).</summary>
+    public int CompareTo(CertificateUploadLinkStatus other) => string.CompareOrdinal(Value, other.Value);
+
+    /// <summary>A hash code of the value.</summary>
+    public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Value);
+
+    /// <summary>The value as the API writes it.</summary>
+    public override string ToString() => Value;
+
+    internal sealed class Converter : ExtensibleEnumConverter<CertificateUploadLinkStatus>
+    {
+        protected override CertificateUploadLinkStatus Create(string value) => new(value);
+    }
+}
+
 /// <summary>Something to fix about an accepted certificate that does not stop it signing.</summary>
 [GeneratedCode("Flashpi.Tools", "1.0")]
 public sealed partial record CertificateWarning
@@ -792,7 +988,7 @@ public sealed partial record CompleteIssuerOnboarding : IPresenceTracked
     [JsonPropertyName("branding")]
     public IssuerBrandingInput? Branding { get; init; }
 
-    /// <summary>As in POST /v1/issuers. Default: <c>true</c>.</summary>
+    /// <summary>As in POST /v1/issuers. Default: <c>false</c>.</summary>
     [JsonPropertyName("sendEmailByDefault")]
     public bool? SendEmailByDefault { get; init; }
 
@@ -1139,8 +1335,9 @@ public sealed partial record CreateIssuer : IPresenceTracked
 
     /// <summary>
     /// Default of a document request's <c>options.sendEmail</c>: true emails every authorized
-    /// document (RIDE PDF and XML) to its buyer, false opts the issuer out. A request that sets
-    /// <c>options.sendEmail</c> decides for itself. Default: <c>true</c>.
+    /// document (RIDE PDF and XML) to its buyer, false emails only the documents whose request asks
+    /// for it. A request that sets <c>options.sendEmail</c> decides for itself. Default:
+    /// <c>false</c>.
     /// </summary>
     [JsonPropertyName("sendEmailByDefault")]
     public bool? SendEmailByDefault { get; init; }
@@ -1570,9 +1767,9 @@ public sealed partial record DocumentEmail
     public required bool Requested { get; init; }
 
     /// <summary>
-    /// <c>not_requested</c> (opted out), <c>skipped</c> (no recipient), <c>queued</c> (sent once
-    /// authorized), then <c>sent</c>, <c>delivered</c>, <c>bounced</c>, <c>complained</c> or
-    /// <c>failed</c>.
+    /// <c>not_requested</c> (nobody asked for it), <c>skipped</c> (no recipient), <c>queued</c>
+    /// (sent once authorized), then <c>sent</c>, <c>delivered</c>, <c>bounced</c>,
+    /// <c>complained</c> or <c>failed</c>.
     /// </summary>
     [JsonPropertyName("status")]
     public required DocumentEmailStatus Status { get; init; }
@@ -1702,8 +1899,8 @@ public readonly partial struct DocumentEmailDeliveryStatus : IEquatable<Document
 }
 
 /// <summary>
-/// <c>not_requested</c> (opted out), <c>skipped</c> (no recipient), <c>queued</c> (sent once
-/// authorized), then <c>sent</c>, <c>delivered</c>, <c>bounced</c>, <c>complained</c> or
+/// <c>not_requested</c> (nobody asked for it), <c>skipped</c> (no recipient), <c>queued</c> (sent
+/// once authorized), then <c>sent</c>, <c>delivered</c>, <c>bounced</c>, <c>complained</c> or
 /// <c>failed</c>. Values this version of the SDK does not know yet are kept as they are: compare
 /// with the static members, or read <c>Value</c>.
 /// </summary>
@@ -2092,8 +2289,8 @@ public sealed partial record DocumentOptions
 {
     /// <summary>
     /// Email the authorized document (PDF and XML) to the counterparty, when it has an email
-    /// address. Defaults to the issuer's <c>sendEmailByDefault</c> (true unless the issuer opted
-    /// out).
+    /// address. Defaults to the issuer's <c>sendEmailByDefault</c> (false unless the issuer turned
+    /// it on).
     /// </summary>
     [JsonPropertyName("sendEmail")]
     public bool? SendEmail { get; init; }
@@ -3023,7 +3220,7 @@ internal sealed class EventJsonConverter : JsonConverter<Event>
         return discriminator switch
         {
             "invoice.authorized" or "invoice.rejected" or "purchase_settlement.authorized" or "purchase_settlement.rejected" or "credit_note.authorized" or "credit_note.rejected" or "debit_note.authorized" or "debit_note.rejected" or "waybill.authorized" or "waybill.rejected" or "withholding.authorized" or "withholding.rejected" or "document.ride.generated" or "document.ride.failed" or "document.email.sent" or "document.email.delivered" or "document.email.bounced" or "document.email.complained" or "document.email.failed" => Read<DocumentEvent>(element, options),
-            "certificate.verified" or "certificate.pending" or "certificate.blocked" or "certificate.revoked" or "certificate.reactivated" or "certificate.deleted" => Read<CertificateEvent>(element, options),
+            "certificate.verified" or "certificate.pending" or "certificate.blocked" or "certificate.revoked" or "certificate.reactivated" or "certificate.deleted" or "certificate.expiring" or "certificate.expired" => Read<CertificateEvent>(element, options),
             "account.email_paused" or "account.email_resumed" => Read<AccountEvent>(element, options),
             "export.completed" or "export.failed" => Read<ExportEvent>(element, options),
             _ => Read<UnknownEvent>(element, options),
@@ -3151,6 +3348,12 @@ public readonly partial struct EventType : IEquatable<EventType>, IComparable<Ev
 
     /// <summary><c>certificate.deleted</c>.</summary>
     public static EventType CertificateDeleted { get; } = new("certificate.deleted");
+
+    /// <summary><c>certificate.expiring</c>.</summary>
+    public static EventType CertificateExpiring { get; } = new("certificate.expiring");
+
+    /// <summary><c>certificate.expired</c>.</summary>
+    public static EventType CertificateExpired { get; } = new("certificate.expired");
 
     /// <summary><c>invoice.authorized</c>.</summary>
     public static EventType InvoiceAuthorized { get; } = new("invoice.authorized");
@@ -3846,8 +4049,8 @@ public sealed partial record Issuer
 
     /// <summary>
     /// Default of a document request's <c>options.sendEmail</c>: true emails every authorized
-    /// document (RIDE PDF and XML) to its buyer, false opts the issuer out. A request that sets
-    /// <c>options.sendEmail</c> decides for itself.
+    /// document (RIDE PDF and XML) to its buyer, false emails only the documents whose request asks
+    /// for it. A request that sets <c>options.sendEmail</c> decides for itself.
     /// </summary>
     [JsonPropertyName("sendEmailByDefault")]
     public required bool SendEmailByDefault { get; init; }
@@ -5846,8 +6049,8 @@ public sealed partial record UpdateIssuer : IPresenceTracked
 
     /// <summary>
     /// Default of a document request's <c>options.sendEmail</c>: true emails every authorized
-    /// document (RIDE PDF and XML) to its buyer, false opts the issuer out. A request that sets
-    /// <c>options.sendEmail</c> decides for itself.
+    /// document (RIDE PDF and XML) to its buyer, false emails only the documents whose request asks
+    /// for it. A request that sets <c>options.sendEmail</c> decides for itself.
     /// </summary>
     [JsonPropertyName("sendEmailByDefault")]
     public bool? SendEmailByDefault { get; init; }
@@ -6976,6 +7179,10 @@ public readonly partial struct WithholdingTax : IEquatable<WithholdingTax>, ICom
 [JsonSerializable(typeof(CertificateListParams))]
 [JsonSerializable(typeof(CertificateRejection))]
 [JsonSerializable(typeof(CertificateRevocation))]
+[JsonSerializable(typeof(CertificateUploadAuthorization))]
+[JsonSerializable(typeof(CertificateUploadLink))]
+[JsonSerializable(typeof(CertificateUploadLinkList))]
+[JsonSerializable(typeof(CertificateUploadLinkListParams))]
 [JsonSerializable(typeof(CertificateWarning))]
 [JsonSerializable(typeof(CompleteIssuerOnboarding))]
 [JsonSerializable(typeof(CompletedIssuerOnboarding))]
