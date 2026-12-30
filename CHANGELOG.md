@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/flashpi1/flashpi-dotnet/compare/v0.3.1...v0.4.0) (2026-12-30)
+
+
+### Features
+
+* links to ask an issuer's holder for the signature, and the events before it expires ([42f89c7](https://github.com/flashpi1/flashpi-dotnet/commit/42f89c7338443f0ab7ae8f6fe3e6ec73accc5bb8))
+* links to ask an issuer's holder for the signature, and the events before it expires ([425f3a6](https://github.com/flashpi1/flashpi-dotnet/commit/425f3a687560fb1579d512a6615dab3ca2ac0c24))
+
+
+### Bug fixes
+
+* require System.Text.Json 10.0.16, which fixes two high severity advisories ([e688459](https://github.com/flashpi1/flashpi-dotnet/commit/e6884595165ea5587c37785a33bc517b61d46188))
+
 ## [0.3.1](https://github.com/flashpi1/flashpi-dotnet/compare/v0.3.0...v0.3.1) (2026-12-03)
 
 
